@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Member{% else %}Add Department Member{% endif %} - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{{ url_for('department_admin.members') }}" class="text-decoration-none text-secondary">Department Members</a>
+&bull; {% if is_edit %}Edit Member{% else %}Add Member{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold">
+                    <i class="bi {% if is_edit %}bi-pencil-square{% else %}bi-person-plus-fill{% endif %} text-primary me-2"></i>
+                    {% if is_edit %}Edit Department Member{% else %}Add New Department Member{% endif %}
+                </span>
+                <span class="badge bg-light text-dark border">{{ department.name }} ({{ department.code }})</span>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{% if is_edit %}{{ url_for('department_admin.edit_member', user_id=user_id) }}{% else %}{{ url_for('department_admin.add_member') }}{% endif %}" id="memberForm" data-is-edit="{{ 'true' if is_edit else 'false' }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- SECTION 1: Member Category & Designation -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-diagram-3 text-primary me-1"></i> 1. Member Classification &amp; Designation
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="member_category" class="form-label fw-bold">
+                                    Member Category <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="member_category" name="member_category" required {% if is_edit %}disabled{% endif %}>
+                                    <option value="Academic Staff" {% if form_data.member_category == 'Academic Staff' %}selected{% endif %}>Academic Staff</option>
+                                    <option value="Administrative Staff" {% if form_data.member_category == 'Administrative Staff' %}selected{% endif %}>Administrative Staff</option>
+                                    <option value="Student" {% if form_data.member_category == 'Student' %}selected{% endif %}>Student</option>
+                                </select>
+                                {% if is_edit %}
+                                    <input type="hidden" name="member_category" value="{{ form_data.member_category }}">
+                                    <div class="form-text">Member category cannot be altered once created.</div>
+                                {% else %}
+                                    <div class="form-text">Select category to dynamically populate relevant designations.</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label for="designation" class="form-label fw-bold mb-0">
+                                        Designation <span class="text-danger">*</span>
+                                    </label>
+                                    <a href="{{ url_for('department_admin.custom_designations') }}" class="small text-decoration-none" target="_blank" title="Manage Custom Designations">
+                                        <i class="bi bi-plus-circle me-1"></i> Custom Designations
+                                    </a>
+                                </div>
+                                <select class="form-select" id="designation" name="designation" required>
+                                    <!-- Populated dynamically via JS -->
+                                </select>
+                                <div class="form-text" id="designationHelpText">Includes official and department custom designations.</div>
+                            </div>
+                        </div>
+
+                        <!-- System Access Role & Department Ownership Notice -->
+                        <div class="alert alert-light border mt-3 mb-0 py-2 px-3 small d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div>
+                                <i class="bi bi-shield-lock-fill text-primary me-1"></i>
+                                <strong>System Role:</strong>
+                                <span class="badge bg-dark ms-1 text-capitalize" id="roleBadgeDisplay">{{ form_data.system_role or 'Staff' }}</span>
+                                <span class="text-muted ms-2">(Governs permissions, independent of designation).</span>
+                            </div>
+                            <div>
+                                <i class="bi bi-building text-primary me-1"></i>
+                                <strong>Department:</strong>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ department.name }} ({{ department.code }})</span>
+                                <span class="text-muted ms-1">(Auto-assigned)</span>
+                            </div>
+                            <input type="hidden" id="system_role" name="system_role" value="{{ form_data.system_role or 'staff' }}">
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: Category-Specific Details -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-card-text text-primary me-1"></i> 2. Identification &amp; Academic Information
+                        </h6>
+
+                        <!-- STAFF / FACULTY FIELDS -->
+                        <div id="staffSpecificFields">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="identifier_code_staff" class="form-label fw-bold">
+                                        Employee / Faculty ID <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="identifier_code_staff" name="identifier_code" 
+                                           value="{{ form_data.identifier_code or '' }}" placeholder="e.g. CS-FAC-01 or CS-TECH-01" 
+                                           {% if is_edit %}disabled{% endif %}>
+                                    <div class="form-text">Unique identification code for this staff member.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="qualification" class="form-label fw-semibold">Qualification / Specialization</label>
+                                    <input type="text" class="form-control" id="qualification" name="qualification" 
+                                           value="{{ form_data.qualification or '' }}" placeholder="e.g. MS Computer Science, BS IT">
+                                    <div class="form-text">Academic degree or professional certification.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STUDENT FIELDS -->
+                        <div id="studentSpecificFields" style="display: none;">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="identifier_code_student" class="form-label fw-bold">
+                                        Registration Number <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="identifier_code_student" name="registration_number" 
+                                           value="{{ form_data.registration_number or form_data.identifier_code or '' }}" placeholder="e.g. BSCS-2026-001" 
+                                           {% if is_edit %}disabled{% endif %}>
+                                    <div class="form-text">Official student university registration number.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="program" class="form-label fw-bold">
+                                        Degree Program <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="program" name="program" 
+                                           value="{{ form_data.program or '' }}" placeholder="e.g. BSCS, BSIT, BS English">
+                                    <div class="form-text">Enrolled academic program code.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="academic_semester" class="form-label fw-bold">
+                                        Academic Session / Semester <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-select" id="academic_semester" name="academic_semester">
+                                        {% for s in academic_sessions %}
+                                            <option value="{{ s }}" {% if form_data.academic_semester == s %}selected{% endif %}>{{ s }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">e.g. Fall 2026, Spring 2026 (No manual semester numbers).</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: Account Information -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold text-dark mb-3">
+                            <i class="bi bi-person-circle text-primary me-1"></i> 3. Account &amp; Contact Credentials
+                        </h6>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="full_name" class="form-label fw-bold">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="full_name" name="full_name" 
+                                       value="{{ form_data.full_name or '' }}" placeholder="Enter full name" required>
+                                <div class="form-text">Only English letters, spaces, hyphens and dots allowed.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="username" class="form-label fw-bold">Username <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="username" name="username" 
+                                       value="{{ form_data.username or '' }}" placeholder="e.g. ayesha.siddiqa or usman_tech" 
+                                       required {% if is_edit %}disabled{% endif %}>
+                                <div class="form-text">Alphanumeric username for portal login.</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="email" class="form-label fw-bold">Institutional Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       value="{{ form_data.email or '' }}" placeholder="user@university.edu.pk" required>
+                                <div class="form-text">Must be a valid institutional or personal email address.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label fw-bold">Contact Phone Number <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="phone" name="phone" 
+                                       value="{{ form_data.phone or '' }}" placeholder="e.g. 03001234567 or +923001234567" required>
+                                <div class="form-text">Pakistani (0300xxxxxxx) or International format.</div>
+                            </div>
+                        </div>
+
+                        {% if not is_edit %}
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="password" class="form-label fw-bold">Initial Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="password" name="password" placeholder="Minimum 8 characters" required>
+                                    <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">Must include uppercase, lowercase, and a digit.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="confirm_password" class="form-label fw-bold">Confirm Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Repeat initial password" required>
+                                    <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="confirm_password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" {% if form_data.is_active %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="is_active">Account Active Status</label>
+                            <div class="form-text">Active members can authenticate and access the File Tracking Portal.</div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between align-items-center pt-2">
+                        <a href="{{ url_for('department_admin.members') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-1"></i> Cancel &amp; Back
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i> {% if is_edit %}Save Changes{% else %}Create Member Account{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Embedded designations data map from server (combining default + department custom designations)
+    const DESIGNATIONS_MAP = {{ designations_map | tojson }};
+    const CURRENT_DESIGNATION = {{ (form_data.designation or '') | tojson }};
+    const IS_EDIT = document.getElementById("memberForm")?.dataset.isEdit === "true";
+
+    function updateDesignationsAndRole() {
+        const categorySelect = document.getElementById("member_category");
+        const designationSelect = document.getElementById("designation");
+        const roleBadgeDisplay = document.getElementById("roleBadgeDisplay");
+        const systemRoleInput = document.getElementById("system_role");
+        const staffSpecificFields = document.getElementById("staffSpecificFields");
+        const studentSpecificFields = document.getElementById("studentSpecificFields");
+        const staffIdInput = document.getElementById("identifier_code_staff");
+        const studentRegInput = document.getElementById("identifier_code_student");
+        const programInput = document.getElementById("program");
+        const academicSemesterSelect = document.getElementById("academic_semester");
+
+        const selectedCategory = categorySelect.value;
+        const availableDesignations = DESIGNATIONS_MAP[selectedCategory] || [];
+
+        // Populate designations dropdown
+        designationSelect.innerHTML = "";
+        availableDesignations.forEach(function (desig) {
+            const opt = document.createElement("option");
+            opt.value = desig;
+            opt.textContent = desig;
+            if (desig.toLowerCase() === CURRENT_DESIGNATION.toLowerCase()) {
+                opt.selected = true;
+            }
+            designationSelect.appendChild(opt);
+        });
+
+        // Determine System Access Role automatically based on category
+        let systemRole = "staff";
+        if (selectedCategory === "Academic Staff") {
+            systemRole = "faculty";
+        } else if (selectedCategory === "Student") {
+            systemRole = "student";
+        } else {
+            systemRole = "staff";
+        }
+
+        systemRoleInput.value = systemRole;
+        roleBadgeDisplay.textContent = systemRole.toUpperCase();
+
+        // Toggle category-specific fields
+        if (selectedCategory === "Student") {
+            staffSpecificFields.style.display = "none";
+            studentSpecificFields.style.display = "block";
+            studentRegInput.setAttribute("required", "required");
+            programInput.setAttribute("required", "required");
+            academicSemesterSelect.setAttribute("required", "required");
+            staffIdInput.removeAttribute("required");
+            if (!IS_EDIT) {
+                staffIdInput.disabled = true;
+                studentRegInput.disabled = false;
+            }
+        } else {
+            studentSpecificFields.style.display = "none";
+            staffSpecificFields.style.display = "block";
+            staffIdInput.setAttribute("required", "required");
+            studentRegInput.removeAttribute("required");
+            programInput.removeAttribute("required");
+            academicSemesterSelect.removeAttribute("required");
+            if (!IS_EDIT) {
+                staffIdInput.disabled = false;
+                studentRegInput.disabled = true;
+            }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const categorySelect = document.getElementById("member_category");
+        if (categorySelect) {
+            categorySelect.addEventListener("change", updateDesignationsAndRole);
+            updateDesignationsAndRole();
+        }
+    });
+</script>
+{% endblock %}
+

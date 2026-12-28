@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% if session_remaining_seconds is not none %}
+    <meta name="session-remaining-seconds" content="{{ session_remaining_seconds | int }}">
+    {% endif %}
+    <title>{% block title %}{{ app_title }}{% endblock %} - University Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom Theme CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <div class="app-wrapper">
+        <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="/" class="sidebar-brand">
+                    <i class="bi bi-mortarboard-fill text-primary"></i>
+                    <span>University Portal</span>
+                </a>
+                <div class="small text-muted mt-1 text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">
+                    {% if current_user.role == 'super_admin' %}
+                        Super Admin Panel
+                    {% elif current_user.role == 'hod' %}
+                        HOD Executive Portal
+                    {% elif current_user.role == 'department_admin' %}
+                        Department Admin Portal
+                    {% elif current_user.role == 'faculty' %}
+                        Faculty Portal
+                    {% elif current_user.role == 'staff' %}
+                        Staff Portal
+                    {% elif current_user.role == 'student' %}
+                        Student Portal
+                    {% endif %}
+                </div>
+            </div>
+
+            <ul class="sidebar-nav">
+                <!-- SUPER ADMIN NAVIGATION -->
+                {% if current_user.role == 'super_admin' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.dashboard') }}" class="nav-link {% if request.endpoint == 'super_admin.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.departments') }}" class="nav-link {% if request.endpoint and 'department' in request.endpoint and 'department_admin' not in request.endpoint %}active{% endif %}">
+                        <i class="bi bi-building"></i> Departments
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.hods') }}" class="nav-link {% if request.endpoint in ['super_admin.hods', 'super_admin.add_hod', 'super_admin.edit_hod', 'super_admin.replace_hod'] %}active{% endif %}">
+                        <i class="bi bi-person-badge"></i> Heads of Department (HODs)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.hod_history') }}" class="nav-link {% if request.endpoint == 'super_admin.hod_history' %}active{% endif %}">
+                        <i class="bi bi-clock-history"></i> HOD History
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.members') }}" class="nav-link {% if request.endpoint == 'super_admin.members' %}active{% endif %}">
+                        <i class="bi bi-people"></i> Department Directory (View)
+                    </a>
+                </li>
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Applications Monitoring</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.applications') }}" class="nav-link {% if request.endpoint in ['super_admin.applications', 'applications.view'] %}active{% endif %}">
+                        <i class="bi bi-folder2-open"></i> All Applications
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('super_admin.audit_logs') }}" class="nav-link {% if request.endpoint == 'super_admin.audit_logs' %}active{% endif %}">
+                        <i class="bi bi-journal-check"></i> System Audit Logs
+                    </a>
+                </li>
+
+                <!-- HOD NAVIGATION -->
+                {% elif current_user.role == 'hod' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('hod.dashboard') }}" class="nav-link {% if request.endpoint == 'hod.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> HOD Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('hod.pending_approvals') }}" class="nav-link {% if request.endpoint == 'hod.pending_approvals' %}active{% endif %}">
+                        <i class="bi bi-check2-circle"></i> Pending Approvals
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('hod.applications') }}" class="nav-link {% if request.endpoint == 'hod.applications' %}active{% endif %}">
+                        <i class="bi bi-folder2-open"></i> Department Files
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('hod.appoint_admin') }}" class="nav-link {% if request.endpoint == 'hod.appoint_admin' %}active{% endif %}">
+                        <i class="bi bi-shield-lock"></i> Department Admin
+                    </a>
+                </li>
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Member Management</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.members') }}" class="nav-link {% if request.endpoint in ['department_admin.members', 'hod.members', 'department_admin.edit_member'] %}active{% endif %}">
+                        <i class="bi bi-people"></i> Department Members
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.add_member') }}" class="nav-link {% if request.endpoint == 'department_admin.add_member' %}active{% endif %}">
+                        <i class="bi bi-person-plus"></i> Add Member
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.custom_designations') }}" class="nav-link {% if request.endpoint == 'department_admin.custom_designations' %}active{% endif %}">
+                        <i class="bi bi-tags"></i> Designations
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.import_students_csv') }}" class="nav-link {% if request.endpoint == 'department_admin.import_students_csv' %}active{% endif %}">
+                        <i class="bi bi-file-earmark-arrow-up"></i> Import Students (CSV)
+                    </a>
+                </li>
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Applications</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.create') }}" class="nav-link {% if request.endpoint == 'applications.create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle"></i> Create Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.my_requests') }}" class="nav-link {% if request.endpoint == 'applications.my_requests' %}active{% endif %}">
+                        <i class="bi bi-files"></i> My Requests
+                    </a>
+                </li>
+
+                <!-- DEPARTMENT ADMIN NAVIGATION -->
+                {% elif current_user.role == 'department_admin' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.dashboard') }}" class="nav-link {% if request.endpoint == 'department_admin.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Admin Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.applications') }}" class="nav-link {% if request.endpoint == 'department_admin.applications' %}active{% endif %}">
+                        <i class="bi bi-folder2-open"></i> File Applications
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.create') }}" class="nav-link {% if request.endpoint == 'applications.create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle"></i> Create Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.my_requests') }}" class="nav-link {% if request.endpoint == 'applications.my_requests' %}active{% endif %}">
+                        <i class="bi bi-files"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Member Operations</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.members') }}" class="nav-link {% if request.endpoint in ['department_admin.members', 'department_admin.faculty', 'department_admin.students', 'department_admin.edit_member'] %}active{% endif %}">
+                        <i class="bi bi-people"></i> Department Members
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.add_member') }}" class="nav-link {% if request.endpoint == 'department_admin.add_member' %}active{% endif %}">
+                        <i class="bi bi-person-plus"></i> Add Member
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.custom_designations') }}" class="nav-link {% if request.endpoint == 'department_admin.custom_designations' %}active{% endif %}">
+                        <i class="bi bi-tags"></i> Custom Designations
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.import_students_csv') }}" class="nav-link {% if request.endpoint == 'department_admin.import_students_csv' %}active{% endif %}">
+                        <i class="bi bi-file-earmark-arrow-up"></i> Import Students (CSV)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('department_admin.department_profile') }}" class="nav-link {% if request.endpoint == 'department_admin.department_profile' %}active{% endif %}">
+                        <i class="bi bi-info-circle"></i> Department Profile
+                    </a>
+                </li>
+
+                <!-- FACULTY NAVIGATION -->
+                {% elif current_user.role == 'faculty' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('faculty.dashboard') }}" class="nav-link {% if request.endpoint == 'faculty.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.assigned_to_me') }}" class="nav-link {% if request.endpoint == 'applications.assigned_to_me' %}active{% endif %}">
+                        <i class="bi bi-list-task"></i> Assigned Tasks
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.create') }}" class="nav-link {% if request.endpoint == 'applications.create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle"></i> Create Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.my_requests') }}" class="nav-link {% if request.endpoint == 'applications.my_requests' %}active{% endif %}">
+                        <i class="bi bi-files"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('faculty.profile') }}" class="nav-link {% if request.endpoint == 'faculty.profile' %}active{% endif %}">
+                        <i class="bi bi-person-circle"></i> My Profile
+                    </a>
+                </li>
+
+                <!-- STAFF NAVIGATION -->
+                {% elif current_user.role == 'staff' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('staff.dashboard') }}" class="nav-link {% if request.endpoint == 'staff.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.assigned_to_me') }}" class="nav-link {% if request.endpoint == 'applications.assigned_to_me' %}active{% endif %}">
+                        <i class="bi bi-list-task"></i> Assigned Tasks
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.create') }}" class="nav-link {% if request.endpoint == 'applications.create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle"></i> Create Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.my_requests') }}" class="nav-link {% if request.endpoint == 'applications.my_requests' %}active{% endif %}">
+                        <i class="bi bi-files"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('staff.profile') }}" class="nav-link {% if request.endpoint == 'staff.profile' %}active{% endif %}">
+                        <i class="bi bi-person-circle"></i> My Profile
+                    </a>
+                </li>
+
+                <!-- STUDENT NAVIGATION -->
+                {% elif current_user.role == 'student' %}
+                <li class="nav-item">
+                    <a href="{{ url_for('student.dashboard') }}" class="nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.create') }}" class="nav-link {% if request.endpoint == 'applications.create' %}active{% endif %}">
+                        <i class="bi bi-plus-circle"></i> Create Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('applications.my_requests') }}" class="nav-link {% if request.endpoint == 'applications.my_requests' %}active{% endif %}">
+                        <i class="bi bi-files"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('student.profile') }}" class="nav-link {% if request.endpoint == 'student.profile' %}active{% endif %}">
+                        <i class="bi bi-person-circle"></i> My Profile
+                    </a>
+                </li>
+                {% endif %}
+
+                <!-- COMMON OFFICIAL NEWS NAVIGATION -->
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Official News</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('news.feed') }}" class="nav-link {% if request.endpoint in ['news.feed', 'news.view'] %}active{% endif %}">
+                        <i class="bi bi-megaphone"></i> Announcements Feed
+                    </a>
+                </li>
+                {% if current_user.role in ['hod', 'super_admin'] %}
+                <li class="nav-item">
+                    <a href="{{ url_for('news.approvals') }}" class="nav-link {% if request.endpoint == 'news.approvals' %}active{% endif %}">
+                        <i class="bi bi-check2-square"></i> News Approvals
+                    </a>
+                </li>
+                {% endif %}
+                {% if current_user.role in ['super_admin', 'hod', 'department_admin'] %}
+                <li class="nav-item">
+                    <a href="{{ url_for('news.manage') }}" class="nav-link {% if request.endpoint in ['news.manage', 'news.create', 'news.edit'] %}active{% endif %}">
+                        <i class="bi bi-sliders"></i> Manage News
+                    </a>
+                </li>
+                {% elif current_user.role in ['faculty', 'staff'] %}
+                <li class="nav-item">
+                    <a href="{{ url_for('news.my_submissions') }}" class="nav-link {% if request.endpoint in ['news.my_submissions', 'news.create', 'news.edit'] %}active{% endif %}">
+                        <i class="bi bi-file-earmark-plus"></i> My News Submissions
+                    </a>
+                </li>
+                {% endif %}
+
+                <!-- SEPARATE OFFICIAL NOTIFICATIONS (PDF CIRCULARS) NAVIGATION -->
+                <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <span class="sidebar-heading text-uppercase text-muted px-3" style="font-size: 0.65rem; letter-spacing: 0.08em;">Official Notifications</span>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('official_notifications.list_notifications') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('official_notifications.') and request.endpoint != 'official_notifications.create' %}active{% endif %}">
+                        <i class="bi bi-file-earmark-pdf"></i> Official Notifications
+                    </a>
+                </li>
+                {% if can_create_official_notifications %}
+                <li class="nav-item">
+                    <a href="{{ url_for('official_notifications.create') }}" class="nav-link {% if request.endpoint == 'official_notifications.create' %}active{% endif %}">
+                        <i class="bi bi-file-earmark-plus"></i> Publish Notification
+                    </a>
+                </li>
+                {% endif %}
+
+                <!-- COMMON AUTH NAVIGATION -->
+                <li class="nav-item mt-3 pt-3 border-top border-secondary border-opacity-25">
+                    <a href="{{ url_for('auth.change_password') }}" class="nav-link {% if request.endpoint == 'auth.change_password' %}active{% endif %}">
+                        <i class="bi bi-key"></i> Change Password
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('auth.logout') }}" class="nav-link text-danger">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; font-weight: bold; font-size: 0.85rem;">
+                        {{ current_user.full_name[:1] | upper }}
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-white text-truncate small fw-semibold">{{ current_user.full_name }}</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.75rem;">@{{ current_user.username }}</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Navbar -->
+            <header class="top-navbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle" type="button">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <span class="fw-semibold text-secondary small d-none d-md-inline">
+                        {% block breadcrumb %}University File Tracking System &bull; Portal{% endblock %}
+                    </span>
+                </div>
+
+                <!-- Global Search Bar (Requirement 6) -->
+                <div class="position-relative flex-grow-1 mx-3 global-search-wrapper" style="max-width: 500px;">
+                    <form method="GET" action="{{ url_for('applications.search_page') }}" class="m-0" id="globalSearchForm">
+                        <div class="input-group input-group-sm">
+                            <button class="btn btn-light border border-end-0 text-primary" type="submit" id="globalSearchSubmitBtn" title="Search"><i class="bi bi-search"></i></button>
+                            <input type="text" name="q" id="globalSearchInput" class="form-control border-start-0 bg-light" placeholder="Search files, official notifications, news, people..." autocomplete="off" aria-label="Global Search">
+                            <button class="btn btn-outline-secondary d-none" type="button" id="clearSearchBtn" title="Clear search"><i class="bi bi-x"></i></button>
+                        </div>
+                    </form>
+                    <!-- Debounced Live Search Suggestions Popover -->
+                    <div id="searchSuggestionsDropdown" class="dropdown-menu shadow-lg p-0 w-100" style="display: none; position: absolute; top: 100%; left: 0; z-index: 1050; max-height: 440px; overflow-y: auto;">
+                        <div id="searchSuggestionsContent"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Persistent Notification Bell (Requirement 5) -->
+                    <div class="dropdown">
+                        <button class="btn btn-light position-relative p-1 rounded-circle" type="button" id="notifBellBtn" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                            <i class="bi bi-bell-fill fs-5 text-secondary"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notifBadge">
+                                0
+                            </span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg p-0" style="width: 320px; max-height: 420px;" aria-labelledby="notifBellBtn">
+                            <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+                                <span class="fw-bold small text-dark"><i class="bi bi-bell me-1"></i>Notifications</span>
+                                <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small" id="markAllReadHeaderBtn">Mark all as read</button>
+                            </div>
+                            <div class="list-group list-group-flush overflow-auto" id="notifDropdownList" style="max-height: 280px;">
+                                <div class="text-center py-3 text-muted small">Loading notifications...</div>
+                            </div>
+                            <div class="p-2 border-top text-center bg-light">
+                                <a href="{{ url_for('applications.notifications_page') }}" class="small fw-semibold text-decoration-none">View all notifications</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="badge bg-primary text-capitalize px-2 py-1">
+                        {{ current_user.role.replace('_', ' ') }}
+                    </span>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger" title="Logout">
+                        <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Logout</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Flash Messages -->
+            <div class="container-fluid px-4 pt-3">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle-fill me-2"></i>
+                                {% elif category == 'danger' or category == 'error' %}
+                                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="bi bi-exclamation-circle-fill me-2"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill me-2"></i>
+                                {% endif %}
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Page Body -->
+            <main class="content-body">
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Footer -->
+            <footer class="text-center py-3 text-muted small border-top bg-white">
+                &copy; {{ current_year }} {{ app_title }} &bull; Department &amp; File Management
+            </footer>
+        </div>
+    </div>
+    {% else %}
+    <!-- Guest Layout (e.g. Login) -->
+    <div class="container py-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row justify-content-center mb-3">
+                    <div class="col-md-5">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block guest_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Main JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+    // Live Global Search with Debounce & Persistent Notifications
+    document.addEventListener("DOMContentLoaded", function() {
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text || "";
+            return div.innerHTML;
+        }
+
+        const searchInput = document.getElementById("globalSearchInput");
+        const suggestionsBox = document.getElementById("searchSuggestionsDropdown");
+        const suggestionsContent = document.getElementById("searchSuggestionsContent");
+        const clearBtn = document.getElementById("clearSearchBtn");
+        let debounceTimer = null;
+
+        if (searchInput && suggestionsBox) {
+            searchInput.addEventListener("input", function() {
+                const query = this.value.trim();
+                if (clearBtn) {
+                    if (query.length > 0) clearBtn.classList.remove("d-none");
+                    else clearBtn.classList.add("d-none");
+                }
+
+                clearTimeout(debounceTimer);
+                if (query.length < 2) {
+                    suggestionsBox.style.display = "none";
+                    return;
+                }
+
+                suggestionsContent.innerHTML = `<div class="p-3 text-center text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Searching...</div>`;
+                suggestionsBox.style.display = "block";
+
+                debounceTimer = setTimeout(() => {
+                    fetch(`/applications/api/search?q=${encodeURIComponent(query)}`)
+                        .then(r => {
+                            if (r.status === 401) { window.location.href = "/login"; return null; }
+                            if (!r.ok) throw new Error("Search failed");
+                            return r.json();
+                        })
+                        .then(data => {
+                            if (!data) return;
+                            let html = "";
+                            if (data.total_count === 0) {
+                                html = `<div class="p-3 text-center text-muted small"><i class="bi bi-search me-1"></i>No results found for "${escapeHtml(query)}"</div>`;
+                            } else {
+                                if (data.applications && data.applications.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-folder2-open me-1"></i>Applications</div>`;
+                                    data.applications.forEach(a => {
+                                        html += `<a href="${escapeHtml(a.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small font-monospace text-primary">${escapeHtml(a.application_id)}</div>
+                                            <div class="small text-dark text-truncate">${escapeHtml(a.subject)}</div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(a.applicant)} &bull; ${escapeHtml(a.current_department)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                if (data.official_notifications && data.official_notifications.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>Official Notifications</div>`;
+                                    data.official_notifications.forEach(on => {
+                                        html += `<a href="${escapeHtml(on.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small font-monospace text-danger">${escapeHtml(on.notification_id)}</div>
+                                            <div class="small text-dark text-truncate">${escapeHtml(on.subject)}</div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(on.department)} &bull; ${escapeHtml(on.upload_date)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                if (data.official_news && data.official_news.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-megaphone text-warning me-1"></i>Official News</div>`;
+                                    data.official_news.forEach(nw => {
+                                        html += `<a href="${escapeHtml(nw.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small text-dark text-truncate">${escapeHtml(nw.title)}</div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(nw.category)} &bull; ${escapeHtml(nw.department)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                if (data.students && data.students.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-mortarboard me-1"></i>Students</div>`;
+                                    data.students.forEach(s => {
+                                        html += `<a href="${escapeHtml(s.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small text-dark">${escapeHtml(s.name)} <span class="badge bg-secondary font-monospace">${escapeHtml(s.registration_number)}</span></div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(s.department)} &bull; ${escapeHtml(s.program)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                if (data.faculty && data.faculty.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-person-workspace me-1"></i>Faculty</div>`;
+                                    data.faculty.forEach(f => {
+                                        html += `<a href="${escapeHtml(f.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small text-dark">${escapeHtml(f.name)} <span class="badge bg-info-subtle text-info-emphasis">${escapeHtml(f.designation)}</span></div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(f.department)} &bull; ${escapeHtml(f.email)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                if (data.staff && data.staff.length > 0) {
+                                    html += `<div class="px-3 py-1 bg-light text-uppercase text-muted fw-bold" style="font-size:0.7rem;"><i class="bi bi-person-gear me-1"></i>Administrative Staff</div>`;
+                                    data.staff.forEach(st => {
+                                        html += `<a href="${escapeHtml(st.link)}" class="dropdown-item py-2 border-bottom">
+                                            <div class="fw-semibold small text-dark">${escapeHtml(st.name)} <span class="badge bg-secondary-subtle text-secondary-emphasis">${escapeHtml(st.designation)}</span></div>
+                                            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(st.department)} &bull; ${escapeHtml(st.email)}</div>
+                                        </a>`;
+                                    });
+                                }
+                                html += `<div class="p-2 text-center bg-light">
+                                    <a href="/applications/search?q=${encodeURIComponent(query)}" class="small fw-semibold text-decoration-none">Press Enter to view all ${data.total_count} results &rarr;</a>
+                                </div>`;
+                            }
+                            suggestionsContent.innerHTML = html;
+                            suggestionsBox.style.display = "block";
+                        })
+                        .catch(() => {
+                            suggestionsContent.innerHTML = `<div class="p-3 text-center text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Search error. Please try again.</div>`;
+                        });
+                }, 250);
+            });
+
+            if (clearBtn) {
+                clearBtn.addEventListener("click", function() {
+                    searchInput.value = "";
+                    suggestionsBox.style.display = "none";
+                    clearBtn.classList.add("d-none");
+                    searchInput.focus();
+                });
+            }
+
+            document.addEventListener("click", function(e) {
+                if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                    suggestionsBox.style.display = "none";
+                }
+            });
+        }
+
+        // CSRF token helper for secure AJAX POST mutations
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+        // Persistent Notifications (Application & News)
+        const notifBadge = document.getElementById("notifBadge");
+        const notifList = document.getElementById("notifDropdownList");
+        const markAllHeaderBtn = document.getElementById("markAllReadHeaderBtn");
+
+        function updateUnreadBadge(count) {
+            if (!notifBadge) return;
+            if (typeof count === "number" && count > 0) {
+                notifBadge.innerText = count;
+                notifBadge.classList.remove("d-none");
+            } else {
+                notifBadge.innerText = "0";
+                notifBadge.classList.add("d-none");
+            }
+        }
+
+        function loadNotifications() {
+            if (notifList && !notifList.innerHTML.trim()) {
+                notifList.innerHTML = `<div class="p-3 text-center text-muted small"><span class="spinner-border spinner-border-sm me-1"></span>Loading...</div>`;
+            }
+            fetch("/applications/api/notifications", { headers: { "X-Requested-With": "XMLHttpRequest" } })
+                .then(r => {
+                    if (r.status === 401) { window.location.href = "/login"; return null; }
+                    if (!r.ok) throw new Error("Failed to load notifications");
+                    return r.json();
+                })
+                .then(data => {
+                    if (!data) return;
+                    updateUnreadBadge(data.unread_count);
+                    if (notifList) {
+                        if (!data.notifications || data.notifications.length === 0) {
+                            notifList.innerHTML = `<div class="p-3 text-center text-muted small"><i class="bi bi-bell-slash d-block fs-5 mb-1"></i>No notifications</div>`;
+                        } else {
+                            let itemsHtml = "";
+                            data.notifications.slice(0, 8).forEach(n => {
+                                const unreadStyle = !n.is_read ? 'bg-light bg-opacity-75 border-start border-3 border-primary' : '';
+                                const catBadge = n.category === 'news'
+                                    ? '<span class="badge bg-info-subtle text-info-emphasis me-1" style="font-size:0.6rem;">News</span>'
+                                    : '<span class="badge bg-secondary-subtle text-secondary me-1" style="font-size:0.6rem;">File</span>';
+                                itemsHtml += `<a href="/applications/notifications/open/${n.id}" class="list-group-item list-group-item-action p-2 ${unreadStyle}">
+                                    <div class="d-flex justify-content-between align-items-center gap-1">
+                                        <span class="small fw-semibold text-dark text-truncate">${catBadge}${escapeHtml(n.title)}</span>
+                                        ${!n.is_read ? '<span class="badge bg-primary" style="font-size:0.6rem;">New</span>' : ''}
+                                    </div>
+                                    <div class="text-secondary small text-truncate" style="font-size:0.75rem;">${escapeHtml(n.message)}</div>
+                                    <div class="text-muted" style="font-size:0.68rem;"><i class="bi bi-clock me-1"></i>${escapeHtml(n.created_at)}</div>
+                                </a>`;
+                            });
+                            notifList.innerHTML = itemsHtml;
+                        }
+                    }
+                })
+                .catch(() => {
+                    if (notifList) {
+                        notifList.innerHTML = `<div class="p-3 text-center text-danger small"><i class="bi bi-exclamation-triangle me-1"></i>Could not load notifications.</div>`;
+                    }
+                });
+        }
+
+        loadNotifications();
+
+        const notifBellBtn = document.getElementById("notifBellBtn");
+        if (notifBellBtn) {
+            notifBellBtn.addEventListener("show.bs.dropdown", function() {
+                loadNotifications();
+            });
+        }
+
+        if (markAllHeaderBtn) {
+            markAllHeaderBtn.addEventListener("click", function(e) {
+                e.preventDefault();
+                fetch("/applications/api/notifications/read-all", {
+                    method: "POST",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken
+                    }
+                }).then(r => r.json()).then(data => {
+                    if (data.success) {
+                        updateUnreadBadge(data.unread_count);
+                        loadNotifications();
+                    }
+                }).catch(() => {});
+            });
+        }
+
+        // Session Expiry Warning Helper (server remains authoritative)
+        const sessionMeta = document.querySelector('meta[name="session-remaining-seconds"]');
+        if (sessionMeta) {
+            let remainingSec = parseInt(sessionMeta.getAttribute("content"), 10);
+            let warningShown = false;
+            if (!isNaN(remainingSec)) {
+                setInterval(function() {
+                    remainingSec -= 15;
+                    if (!warningShown && remainingSec > 0 && remainingSec <= 120) {
+                        warningShown = true;
+                        const toast = document.createElement("div");
+                        toast.id = "sessionExpiryBanner";
+                        toast.className = "position-fixed bottom-0 end-0 m-3 p-3 bg-warning text-dark rounded shadow-lg border border-dark";
+                        toast.style.zIndex = "2000";
+                        toast.innerHTML = `
+                            <div class="fw-bold small"><i class="bi bi-clock-history me-1"></i>Session Expiring Soon</div>
+                            <div class="small mb-2">Your session will expire in under 2 minutes due to inactivity.</div>
+                            <button type="button" class="btn btn-sm btn-dark w-100" id="extendSessionBtn">Keep Session Active</button>
+                        `;
+                        document.body.appendChild(toast);
+                        document.getElementById("extendSessionBtn").addEventListener("click", function() {
+                            fetch("/api/session/keepalive", {
+                                method: "POST",
+                                headers: { "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": csrfToken }
+                            }).then(r => r.json()).then(d => {
+                                if (d.ok) {
+                                    remainingSec = d.remaining_seconds;
+                                    warningShown = false;
+                                    toast.remove();
+                                } else {
+                                    window.location.href = "/login";
+                                }
+                            });
+                        });
+                    }
+                }, 15000);
+            }
+        }
+    });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+

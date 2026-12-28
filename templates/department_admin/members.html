@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Department Members - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}{{ current_user.role.replace('_', ' ') | title }} &bull; Department Members Hub &bull; {{ department.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">{{ department.name }} Members</h4>
+        <p class="text-muted small mb-0">Manage Academic Staff, Administrative Staff, and Students in your department</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('department_admin.add_member') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-person-plus me-1"></i> Add Member
+        </a>
+        <a href="{{ url_for('department_admin.custom_designations') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-tags me-1"></i> Designations
+        </a>
+        <a href="{{ url_for('department_admin.import_students_csv') }}" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i> Import CSV
+        </a>
+    </div>
+</div>
+
+<!-- Category Navigation Pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ url_for('department_admin.members') }}" class="btn btn-sm {% if not category_filter %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-grid-fill me-1"></i> All Members
+    </a>
+    <a href="{{ url_for('department_admin.members', category='Academic Staff', status=status_filter, search=search) }}" class="btn btn-sm {% if category_filter == 'Academic Staff' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        <i class="bi bi-person-video3 me-1"></i> Academic Staff
+    </a>
+    <a href="{{ url_for('department_admin.members', category='Administrative Staff', status=status_filter, search=search) }}" class="btn btn-sm {% if category_filter == 'Administrative Staff' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-briefcase me-1"></i> Administrative Staff
+    </a>
+    <a href="{{ url_for('department_admin.members', category='Student', status=status_filter, search=search) }}" class="btn btn-sm {% if category_filter == 'Student' %}btn-success{% else %}btn-outline-success{% endif %}">
+        <i class="bi bi-mortarboard me-1"></i> Students
+    </a>
+</div>
+
+<!-- Search & Status Filter -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('department_admin.members') }}" class="row g-2 align-items-center">
+            {% if category_filter %}
+                <input type="hidden" name="category" value="{{ category_filter }}">
+            {% endif %}
+            <div class="col-md-5 col-lg-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, username, email, phone, designation..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-2 col-lg-2">
+                <select name="batch" class="form-select form-select-sm" onchange="this.form.submit()" title="Filter by Batch">
+                    <option value="">All Batches</option>
+                    {% for b in batches %}
+                    <option value="{{ b }}" {% if batch_filter == b %}selected{% endif %}>Batch: {{ b }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 col-lg-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-filter"></i> Filter
+                </button>
+                <a href="{{ url_for('department_admin.members') }}" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Members Table -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold">
+            <i class="bi bi-people text-primary me-2"></i>
+            {% if category_filter %}{{ category_filter }} ({{ members|length }}){% else %}Department Members ({{ members|length }}){% endif %}
+        </span>
+        <span class="badge bg-light text-dark border">{{ department.name }} ({{ department.code }})</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>ID / Reg No</th>
+                    <th>Category</th>
+                    <th>Designation</th>
+                    <th>System Role</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in members %}
+                <tr>
+                    <td>
+                        <div class="fw-bold text-dark">{{ m.full_name }}</div>
+                        <small class="text-muted">@{{ m.username }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border font-monospace">{{ m.identifier_code or 'N/A' }}</span>
+                        {% if m.extra_info %}
+                            <div class="text-muted" style="font-size: 0.72rem;">{{ m.extra_info }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if m.member_category == 'Academic Staff' %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Academic Staff</span>
+                        {% elif m.member_category == 'Administrative Staff' %}
+                            <span class="badge bg-secondary bg-opacity-10 text-dark border">Administrative Staff</span>
+                        {% elif m.member_category == 'Student' %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Student</span>
+                        {% else %}
+                            <span class="badge bg-light text-muted border">{{ m.member_category or 'N/A' }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold text-primary">{{ m.designation or 'N/A' }}</td>
+                    <td>
+                        <span class="badge bg-dark text-capitalize">{{ m.role }}</span>
+                    </td>
+                    <td><small class="text-muted">{{ m.email }}</small></td>
+                    <td><small class="text-muted">{{ m.phone }}</small></td>
+                    <td>
+                        {% if m.is_active %}
+                            <span class="badge-active">Active</span>
+                        {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not (current_user.role == 'department_admin' and m.role == 'hod') %}
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('department_admin.edit_member', user_id=m._id) }}" class="btn btn-outline-secondary" title="Edit Information">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#resetPwdModal{{ m._id }}" title="Reset Password">
+                                <i class="bi bi-key"></i>
+                            </button>
+                            {% if m._id|string != current_user.id|string %}
+                            <form method="POST" action="{{ url_for('department_admin.toggle_member', user_id=m._id) }}" class="d-inline confirm-action" data-confirm-message="Are you sure you want to {% if m.is_active %}deactivate{% else %}activate{% endif %} account @{{ m.username }}?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn {% if m.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="{% if m.is_active %}Deactivate Account{% else %}Activate Account{% endif %}">
+                                    <i class="bi {% if m.is_active %}bi-person-x{% else %}bi-person-check{% endif %}"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="badge bg-light text-muted border">HOD Protected</span>
+                        {% endif %}
+
+                        <!-- Reset Password Modal -->
+                        <div class="modal fade text-start" id="resetPwdModal{{ m._id }}" tabindex="-1" aria-labelledby="resetPwdLabel{{ m._id }}" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h6 class="modal-title fw-bold" id="resetPwdLabel{{ m._id }}">
+                                            <i class="bi bi-key text-warning me-1"></i> Reset Password for @{{ m.username }}
+                                        </h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('department_admin.reset_member_password', user_id=m._id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body">
+                                            <p class="small text-muted mb-3">
+                                                Resetting password for <strong>{{ m.full_name }}</strong> ({{ m.designation }}). The user will be required to change this temporary password upon login.
+                                            </p>
+                                            <div class="mb-3">
+                                                <label for="new_password_{{ m._id }}" class="form-label small fw-semibold">New Password</label>
+                                                <input type="password" class="form-control form-control-sm" id="new_password_{{ m._id }}" name="new_password" placeholder="Minimum 8 characters" required>
+                                                <div class="form-text" style="font-size: 0.75rem;">Must contain at least 8 characters, uppercase, lowercase, and a digit.</div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-sm btn-primary">Save New Password</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">
+                        <i class="bi bi-people display-6 d-block mb-2 text-secondary"></i>
+                        No department members found matching the selected filters.
+                        <div class="mt-2">
+                            <a href="{{ url_for('department_admin.add_member') }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-person-plus me-1"></i> Add New Member
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}
+

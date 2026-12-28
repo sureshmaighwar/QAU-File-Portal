@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}Super Admin Dashboard{% endblock %}
+
+{% block breadcrumb %}Super Admin &bull; University Overview{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">University Governance Dashboard</h4>
+        <p class="text-muted small mb-0">Department management, HOD appointments, and university-wide oversight</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('super_admin.add_department') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-building-add me-1"></i> Create Department
+        </a>
+        <a href="{{ url_for('super_admin.departments') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-building-gear me-1"></i> Manage Departments
+        </a>
+        <a href="{{ url_for('super_admin.add_hod') }}" class="btn btn-sm btn-dark">
+            <i class="bi bi-person-plus me-1"></i> Add / Appoint HOD
+        </a>
+        <a href="{{ url_for('super_admin.hods') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-person-badge me-1"></i> View HODs
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Departments</div>
+                <div class="stat-value">{{ stats.departments }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-building"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">HOD Admins</div>
+                <div class="stat-value">{{ stats.hods }}</div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-person-badge"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Faculty Members</div>
+                <div class="stat-value">{{ stats.faculty }}</div>
+            </div>
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-person-video3"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Total Students</div>
+                <div class="stat-value">{{ stats.students }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-mortarboard"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Staff Members</div>
+                <div class="stat-value">{{ stats.staff }}</div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-briefcase"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Active Users</div>
+                <div class="stat-value text-success">{{ stats.active_users }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Inactive Accounts</div>
+                <div class="stat-value text-danger">{{ stats.inactive_users }}</div>
+            </div>
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-slash-circle"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Application Tracking Overview Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-primary border-3">
+            <div>
+                <div class="stat-title">Total Applications</div>
+                <div class="stat-value text-primary">{{ stats.total_applications }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-folder2-open"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-danger border-3">
+            <div>
+                <div class="stat-title">Pending HOD Approval</div>
+                <div class="stat-value text-danger">{{ stats.pending_applications }}</div>
+            </div>
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-warning border-3">
+            <div>
+                <div class="stat-title">Under Processing</div>
+                <div class="stat-value text-warning">{{ stats.processing_applications }}</div>
+            </div>
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-success border-3">
+            <div>
+                <div class="stat-title">Completed Applications</div>
+                <div class="stat-value text-success">{{ stats.completed_applications }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-check-all"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- All Applications Monitoring Section -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <span class="fw-bold fs-6"><i class="bi bi-folder2-open text-primary me-2"></i>All Applications (File Tracking System)</span>
+            <span class="badge bg-secondary bg-opacity-10 text-dark border ms-2">Read-Only Monitoring</span>
+        </div>
+        <a href="{{ url_for('super_admin.applications') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-list-task me-1"></i> View All Applications
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Application ID</th>
+                    <th>Subject</th>
+                    <th>Applicant</th>
+                    <th>Origin Dept</th>
+                    <th>Current Location</th>
+                    <th>Status</th>
+                    <th>Submitted On</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recent_applications %}
+                <tr>
+                    <td>
+                        <span class="font-monospace fw-bold text-primary">{{ a.application_id }}</span>
+                    </td>
+                    <td class="fw-semibold text-dark" style="max-width: 250px;">
+                        <div class="text-truncate" title="{{ a.subject }}">{{ a.subject }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-dark small">{{ a.sender_name }}</div>
+                        <small class="text-muted">{{ a.sender_role | title }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border">{{ a.origin_department_name }}</span>
+                    </td>
+                    <td>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-semibold">
+                            <i class="bi bi-geo-alt me-1"></i>{{ a.current_department_name }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if a.status == 'submitted' %}
+                            <span class="badge bg-secondary">Submitted</span>
+                        {% elif a.status == 'under_processing' %}
+                            <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Processing</span>
+                        {% elif a.status == 'pending_hod_approval' %}
+                            <span class="badge bg-info text-dark"><i class="bi bi-clock-history me-1"></i>Pending HOD</span>
+                        {% elif a.status == 'approved' %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Approved</span>
+                        {% elif a.status == 'completed' %}
+                            <span class="badge bg-primary"><i class="bi bi-check-all me-1"></i>Completed</span>
+                        {% elif a.status == 'forwarded' %}
+                            <span class="badge bg-secondary"><i class="bi bi-arrow-right-circle me-1"></i>Forwarded</span>
+                        {% elif a.status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                        {% elif a.status == 'returned' %}
+                            <span class="badge bg-warning text-dark">Returned</span>
+                        {% endif %}
+                    </td>
+                    <td><small class="text-muted">{{ a.created_at.strftime('%d-%b-%Y') if a.created_at else '' }}</small></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('applications.view', app_id=a.application_id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Application Details">
+                            <i class="bi bi-eye me-1"></i> Details
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No applications recorded in the system yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Records Tables -->
+<div class="row g-4">
+    <!-- Recent Departments -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="bi bi-building text-primary me-2"></i>Recently Added Departments</span>
+                    <a href="{{ url_for('super_admin.departments') }}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Department Name</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in recent_departments %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ d.code }}</span></td>
+                            <td class="fw-semibold">{{ d.name }}</td>
+                            <td>
+                                {% if d.is_active %}
+                                    <span class="badge-active">Active</span>
+                                {% else %}
+                                    <span class="badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('super_admin.view_department', dept_id=d._id) }}" class="btn btn-sm btn-outline-info py-0 px-2" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('super_admin.edit_department', dept_id=d._id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">No departments created yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Faculty -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="bi bi-person-video3 text-warning me-2"></i>Recently Added Faculty</span>
+                    <a href="{{ url_for('super_admin.faculty') }}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Faculty ID</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Designation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in recent_faculty %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ f.faculty_id }}</span></td>
+                            <td class="fw-semibold">{{ f.full_name }}</td>
+                            <td>{{ f.department_name }}</td>
+                            <td><small class="text-muted">{{ f.designation }}</small></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">No faculty members added yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Students -->
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold"><i class="bi bi-people text-success me-2"></i>Recently Registered Students</span>
+                    <a href="{{ url_for('super_admin.students') }}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Registration #</th>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Program</th>
+                            <th>Semester</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_students %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ s.registration_number }}</span></td>
+                            <td class="fw-semibold">{{ s.full_name }}</td>
+                            <td><small class="text-muted">{{ s.email }}</small></td>
+                            <td>{{ s.department_name }}</td>
+                            <td><span class="badge bg-secondary bg-opacity-10 text-dark">{{ s.program }}</span></td>
+                            <td>Semester {{ s.semester }}</td>
+                            <td>
+                                {% if s.is_active %}
+                                    <span class="badge-active">Active</span>
+                                {% else %}
+                                    <span class="badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No students registered yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include "_dashboard_official_comms.html" %}
+{% endblock %}
+

@@ -1,0 +1,75 @@
+<!-- Official Notifications & Official News Summary Widget (Real MongoDB Data) -->
+<div class="row g-3 mt-2 mb-2">
+    <div class="col-md-6">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-danger">
+            <div>
+                <div class="stat-title">Official Notifications (PDF)</div>
+                <div class="stat-value text-danger">{{ stats.official_notif_count | default(0) }}</div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('official_notifications.list_notifications') }}" class="btn btn-xs btn-outline-danger py-0 px-2" style="font-size: 0.78rem;">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Browse PDFs
+                    </a>
+                    {% if can_create_official_notifications %}
+                    <a href="{{ url_for('official_notifications.create') }}" class="btn btn-xs btn-danger py-0 px-2" style="font-size: 0.78rem;">
+                        <i class="bi bi-plus-lg me-1"></i>Publish PDF
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-file-earmark-pdf-fill"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-info">
+            <div>
+                <div class="stat-title">Official News &amp; Announcements</div>
+                <div class="stat-value text-info">{{ stats.official_news_count | default(0) }}</div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('news.feed') }}" class="btn btn-xs btn-outline-info py-0 px-2" style="font-size: 0.78rem;">
+                        <i class="bi bi-megaphone me-1"></i>Read Announcements
+                    </a>
+                    {% if current_user.role in ['super_admin', 'hod', 'department_admin', 'faculty', 'staff'] %}
+                    <a href="{{ url_for('news.create') }}" class="btn btn-xs btn-info text-dark py-0 px-2" style="font-size: 0.78rem;">
+                        <i class="bi bi-plus-lg me-1"></i>Create News
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-megaphone-fill"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recent_official_notifs is defined %}
+<div class="card shadow-sm mt-3">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Latest Official Notifications</span>
+        <a href="{{ url_for('official_notifications.list_notifications') }}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+    </div>
+    <div class="list-group list-group-flush">
+        {% for on in recent_official_notifs %}
+        <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+            <div class="min-w-0">
+                <a href="{{ url_for('official_notifications.view', notification_id=on.notification_id) }}" class="fw-semibold text-dark text-decoration-none d-block text-truncate">
+                    <span class="badge bg-light text-primary border font-monospace me-1">{{ on.notification_id }}</span>{{ on.subject }}
+                </a>
+                <div class="text-muted" style="font-size: 0.75rem;">
+                    {% if on.scope == 'university' %}University-Wide{% else %}{{ (on.target_department_names or [on.department_name]) | join(', ') }}{% endif %}
+                    &bull; {{ on.upload_date.strftime('%d-%b-%Y') if on.upload_date else '' }}
+                </div>
+            </div>
+            <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('official_notifications.view', notification_id=on.notification_id) }}" class="btn btn-outline-primary" title="View PDF"><i class="bi bi-eye"></i></a>
+                <a href="{{ url_for('official_notifications.download', notification_id=on.notification_id) }}" class="btn btn-outline-success" title="Download PDF"><i class="bi bi-download"></i></a>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-3 text-muted small">No official PDF notifications published yet for your scope.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

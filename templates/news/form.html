@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Announcement {{ news.news_id }}{% else %}Create Official News{% endif %} - University Portal{% endblock %}
+
+{% block breadcrumb %}Official News &bull; {% if is_edit %}Edit {{ news.news_id }}{% else %}New Announcement{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">
+            <i class="bi bi-megaphone text-primary me-2"></i>
+            {% if is_edit %}Edit Official News ({{ news.news_id }}){% else %}{% if can_direct_publish %}Create &amp; Publish Official News{% else %}Submit News for HOD Approval{% endif %}{% endif %}
+        </h4>
+        <p class="text-muted small mb-0">
+            {% if can_direct_publish %}
+            Announcements published here will immediately notify authorized target recipients in MongoDB.
+            {% else %}
+            Faculty and Administrative Staff submissions are routed to your department HOD for review and publication approval.
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('news.feed') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Feed
+    </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="newsForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-4">
+        <!-- Main Content Column -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Announcement Content</span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="newsTitle" class="form-label fw-semibold small">News Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" id="newsTitle" class="form-control" required maxlength="200"
+                               value="{{ (news.title if is_edit else form_data.get('title', '')) }}"
+                               placeholder="e.g. Fall 2026 Midterm Examination Schedule">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="newsCategory" class="form-label fw-semibold small">Category <span class="text-danger">*</span></label>
+                            {% set sel_cat = news.category if is_edit else form_data.get('category', '') %}
+                            <select name="category" id="newsCategory" class="form-select" required>
+                                <option value="">-- Select Category --</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}" {% if sel_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="newsPriority" class="form-label fw-semibold small">Priority</label>
+                            {% set sel_prio = news.priority if is_edit else form_data.get('priority', 'Normal') %}
+                            <select name="priority" id="newsPriority" class="form-select">
+                                <option value="Normal" {% if sel_prio == 'Normal' %}selected{% endif %}>Normal</option>
+                                <option value="Important" {% if sel_prio == 'Important' %}selected{% endif %}>Important</option>
+                                <option value="Urgent" {% if sel_prio == 'Urgent' %}selected{% endif %}>Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="newsSummary" class="form-label fw-semibold small">Short Summary <span class="text-muted fw-normal">(Optional)</span></label>
+                        <textarea name="summary" id="newsSummary" rows="2" class="form-control" maxlength="400"
+                                  placeholder="Brief 1-2 line overview shown in news feed cards and notifications...">{{ news.summary if is_edit else form_data.get('summary', '') }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="newsDescription" class="form-label fw-semibold small">Full Description <span class="text-danger">*</span></label>
+                        <div class="btn-toolbar mb-1 gap-1" role="toolbar">
+                            <button type="button" class="btn btn-xs btn-outline-secondary fmt-btn" data-tag="b" title="Bold"><i class="bi bi-type-bold"></i></button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary fmt-btn" data-tag="i" title="Italic"><i class="bi bi-type-italic"></i></button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary fmt-btn" data-tag="u" title="Underline"><i class="bi bi-type-underline"></i></button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary fmt-btn" data-tag="ul" title="Bullet List"><i class="bi bi-list-ul"></i></button>
+                        </div>
+                        <textarea name="description" id="newsDescription" rows="8" class="form-control" required
+                                  placeholder="Write complete announcement details, schedule, venue, and instructions...">{{ news.description if is_edit else form_data.get('description', '') }}</textarea>
+                        <div class="form-text small">Basic formatting HTML is sanitized on the backend to protect against XSS.</div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="featuredImageInput" class="form-label fw-semibold small">Optional Featured Image <span class="text-muted fw-normal">(PNG, JPG, WEBP, max 5MB)</span></label>
+                            <input type="file" name="featured_image" id="featuredImageInput" class="form-control form-control-sm" accept=".png,.jpg,.jpeg,.webp">
+                            {% if is_edit and news.featured_image %}
+                            <div class="small text-muted mt-1">Current image: {{ news.featured_image.original_name }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="newsAttachmentsInput" class="form-label fw-semibold small">Optional Attachments <span class="text-muted fw-normal">(PDF, DOCX, XLSX, Images, max 10MB each)</span></label>
+                            <input type="file" name="attachments" id="newsAttachmentsInput" class="form-control form-control-sm" multiple accept=".pdf,.doc,.docx,.xlsx,.xls,.png,.jpg,.jpeg,.txt">
+                            <div id="newsAttachmentsPreview" class="mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Targeting & Publishing Sidebar -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <span class="fw-bold"><i class="bi bi-bullseye text-primary me-2"></i>Scope &amp; Audience</span>
+                </div>
+                <div class="card-body">
+                    {% if current_user.role == 'super_admin' %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">News Type</label>
+                        {% set cur_type = news.news_type if is_edit else form_data.get('news_type', 'university') %}
+                        <select name="news_type" id="newsTypeSelect" class="form-select form-select-sm">
+                            <option value="university" {% if cur_type == 'university' %}selected{% endif %}>University-Wide News</option>
+                            <option value="department" {% if cur_type == 'department' %}selected{% endif %}>Department News</option>
+                        </select>
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="news_type" value="department">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">News Type</label>
+                        <input type="text" class="form-control form-control-sm bg-light" value="Department News ({{ current_user.get_department().name if current_user.get_department() else 'Department' }})" readonly>
+                    </div>
+                    {% endif %}
+
+                    <!-- Target Department Scope -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Target Departments <span class="text-danger">*</span></label>
+                        {% set cur_scope = news.target_scope if is_edit else form_data.get('target_scope', 'entire_university' if current_user.role == 'super_admin' else 'own_department') %}
+                        <select name="target_scope" id="targetScopeSelect" class="form-select form-select-sm">
+                            {% if current_user.role == 'super_admin' %}
+                            <option value="entire_university" {% if cur_scope == 'entire_university' %}selected{% endif %}>Entire University (All Departments)</option>
+                            <option value="selected_departments" {% if cur_scope == 'selected_departments' %}selected{% endif %}>Selected Departments</option>
+                            {% else %}
+                            <option value="own_department" {% if cur_scope == 'own_department' %}selected{% endif %}>Own Department Only</option>
+                            {% if cross_dept_allowed %}
+                            <option value="selected_departments" {% if cur_scope == 'selected_departments' %}selected{% endif %}>Selected Departments (Cross-Department)</option>
+                            {% endif %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    {% set selected_dept_strs = (news.target_department_ids | map('string') | list) if is_edit else [] %}
+                    <div class="mb-3" id="selectedDeptsBox" style="display: none;">
+                        <label class="form-label small fw-semibold">Select Target Department(s)</label>
+                        <div class="border rounded p-2 bg-light" style="max-height: 160px; overflow-y: auto;">
+                            {% for d in departments %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="target_department_ids" value="{{ d._id }}" id="dept_{{ d._id }}"
+                                       {% if (d._id | string) in selected_dept_strs or (not is_edit and current_user.department_id and (d._id | string) == (current_user.department_id | string)) %}checked{% endif %}>
+                                <label class="form-check-label small" for="dept_{{ d._id }}">{{ d.name }} ({{ d.code }})</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Target Audience -->
+                    {% set selected_auds = news.target_audiences if is_edit else ['All Department Members'] %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Target Audience <span class="text-danger">*</span></label>
+                        <div class="border rounded p-2 bg-light">
+                            {% for aud in audiences %}
+                            <div class="form-check">
+                                <input class="form-check-input audience-chk" type="checkbox" name="target_audiences" value="{{ aud }}" id="aud_{{ loop.index }}"
+                                       {% if aud in selected_auds %}checked{% endif %}>
+                                <label class="form-check-label small" for="aud_{{ loop.index }}">{{ aud }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-text" style="font-size: 0.72rem;">Users outside selected categories/departments will not see or receive notifications for this item.</div>
+                    </div>
+
+                    <!-- Optional Specific Designations -->
+                    {% set selected_desigs = news.target_designations if is_edit else [] %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Specific Designations <span class="text-muted fw-normal">(Optional narrowing)</span></label>
+                        <div class="border rounded p-2 bg-light" style="max-height: 130px; overflow-y: auto;">
+                            {% for des in designations %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="target_designations" value="{{ des }}" id="desig_{{ loop.index }}"
+                                       {% if des in selected_desigs %}checked{% endif %}>
+                                <label class="form-check-label small" for="desig_{{ loop.index }}">{{ des }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Dates & Pinning -->
+                    <div class="mb-3">
+                        <label for="publishDate" class="form-label small fw-semibold">Publish Date &amp; Time <span class="text-muted fw-normal">(Defaults to now)</span></label>
+                        <input type="datetime-local" name="publish_date" id="publishDate" class="form-control form-control-sm"
+                               value="{{ news.publish_date.strftime('%Y-%m-%dT%H:%M') if is_edit and news.publish_date else '' }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="expiryDate" class="form-label small fw-semibold">Expiry Date &amp; Time <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input type="datetime-local" name="expiry_date" id="expiryDate" class="form-control form-control-sm"
+                               value="{{ news.expiry_date.strftime('%Y-%m-%dT%H:%M') if is_edit and news.expiry_date else '' }}">
+                        <div class="form-text" style="font-size: 0.72rem;">Expired announcements automatically move to Archive without deleting records.</div>
+                    </div>
+
+                    {% if can_direct_publish %}
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_pinned" id="isPinnedSwitch"
+                               {% if is_edit and news.is_pinned %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="isPinnedSwitch">
+                            <i class="bi bi-pin-angle me-1 text-primary"></i>Pin Announcement to Top
+                        </label>
+                    </div>
+                    {% endif %}
+
+                    <hr>
+                    <div class="d-grid gap-2">
+                        {% if can_direct_publish %}
+                        <button type="submit" name="submit_action" value="publish" class="btn btn-primary btn-sm fw-semibold">
+                            <i class="bi bi-send-check me-1"></i> {% if is_edit %}Save &amp; Publish{% else %}Publish Announcement{% endif %}
+                        </button>
+                        <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-save me-1"></i> Save as Draft
+                        </button>
+                        {% else %}
+                        <button type="submit" name="submit_action" value="submit" class="btn btn-primary btn-sm fw-semibold">
+                            <i class="bi bi-send me-1"></i> Submit for HOD Approval
+                        </button>
+                        <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-save me-1"></i> Save as Draft
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const scopeSelect = document.getElementById("targetScopeSelect");
+    const deptsBox = document.getElementById("selectedDeptsBox");
+    function toggleDepts() {
+        if (!scopeSelect || !deptsBox) return;
+        deptsBox.style.display = (scopeSelect.value === "selected_departments") ? "block" : "none";
+    }
+    if (scopeSelect) {
+        scopeSelect.addEventListener("change", toggleDepts);
+        toggleDepts();
+    }
+
+    // Simple formatting toolbar
+    const descArea = document.getElementById("newsDescription");
+    document.querySelectorAll(".fmt-btn").forEach(btn => {
+        btn.addEventListener("click", function() {
+            if (!descArea) return;
+            const tag = this.getAttribute("data-tag");
+            const start = descArea.selectionStart;
+            const end = descArea.selectionEnd;
+            const sel = descArea.value.substring(start, end) || "text";
+            const inserted = (tag === "ul") ? `\n<ul>\n  <li>${sel}</li>\n</ul>\n` : `<${tag}>${sel}</${tag}>`;
+            descArea.setRangeText(inserted, start, end, "end");
+            descArea.focus();
+        });
+    });
+
+    // Multi-file attachments preview
+    const fileInput = document.getElementById("newsAttachmentsInput");
+    const previewDiv = document.getElementById("newsAttachmentsPreview");
+    if (fileInput && previewDiv) {
+        fileInput.addEventListener("change", function() {
+            previewDiv.innerHTML = "";
+            Array.from(this.files).forEach(f => {
+                const kb = (f.size / 1024).toFixed(1);
+                const el = document.createElement("div");
+                el.className = "small text-dark bg-light border rounded px-2 py-1 mb-1 d-flex justify-content-between";
+                el.innerHTML = `<span class="text-truncate"><i class="bi bi-paperclip me-1"></i>${f.name}</span><span class="text-muted">${kb} KB</span>`;
+                previewDiv.appendChild(el);
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Department Students - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}
+{{ department.code }} Department &bull; Students Directory
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Student Directory &bull; {{ department.name }}</h4>
+        <p class="text-muted small mb-0">View and manage enrolled student records across academic semesters in your department</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('department_admin.add_student') }}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i> Add Student
+        </a>
+        <a href="{{ url_for('department_admin.import_students_csv') }}" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i> Import Students (CSV)
+        </a>
+    </div>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('department_admin.students') }}" class="row g-2">
+            <div class="col-md-4 col-lg-5">
+                <input type="text" name="search" class="form-control" placeholder="Search by name, registration #, email..." value="{{ search }}">
+            </div>
+            <div class="col-md-3 col-lg-3">
+                <input type="text" name="program" class="form-control" placeholder="Program (e.g. BSCS)" value="{{ program_filter }}">
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <select name="academic_semester" class="form-select">
+                    <option value="">All Academic Sessions</option>
+                    {% for sess in academic_sessions %}
+                    <option value="{{ sess }}" {% if session_filter == sess %}selected{% endif %}>{{ sess }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-secondary w-100">Filter</button>
+                {% if search or program_filter or session_filter or status_filter %}
+                <a href="{{ url_for('department_admin.students') }}" class="btn btn-outline-secondary" title="Clear Filters">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Students Table -->
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Registration #</th>
+                    <th>Full Name</th>
+                    <th>Program</th>
+                    <th>Academic Semester / Session</th>
+                    <th>Contact Info</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td><span class="badge bg-light text-dark border fw-bold">{{ s.registration_number }}</span></td>
+                    <td class="fw-semibold">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.85rem;">
+                                {{ s.full_name[:1] | upper }}
+                            </div>
+                            <span>{{ s.full_name }}</span>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ s.program }}</span></td>
+                    <td>
+                        <span class="badge bg-info bg-opacity-10 text-dark border">
+                            <i class="bi bi-calendar-event me-1 text-info"></i>{{ s.academic_semester or ('Semester ' ~ s.semester if s.semester else 'N/A') }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="small text-muted">
+                            <div><i class="bi bi-envelope me-1"></i>{{ s.email }}</div>
+                            <div><i class="bi bi-telephone me-1"></i>{{ s.phone }}</div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if s.is_active %}
+                            <span class="badge-active">Active</span>
+                        {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <!-- Advance Session in place -->
+                            <a href="{{ url_for('department_admin.advance_student_semester', stu_id=s._id) }}" class="btn btn-outline-info" title="Advance Academic Session">
+                                <i class="bi bi-arrow-up-circle"></i>
+                            </a>
+                            <a href="{{ url_for('department_admin.edit_student', stu_id=s._id) }}" class="btn btn-outline-primary" title="Edit Student">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#resetStuHODModal{{ s._id }}" title="Reset Password">
+                                <i class="bi bi-key"></i>
+                            </button>
+                            <form method="POST" action="{{ url_for('department_admin.toggle_student', stu_id=s._id) }}" class="d-inline confirm-action"
+                                  data-confirm-message="Are you sure you want to {% if s.is_active %}deactivate{% else %}activate{% endif %} {{ s.full_name }}?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn {% if s.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if s.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                    <i class="bi {% if s.is_active %}bi-toggle-on{% else %}bi-toggle-off{% endif %}"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Reset Password Modal -->
+                        <div class="modal fade text-start" id="resetStuHODModal{{ s._id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <form method="POST" action="{{ url_for('department_admin.reset_student_password', stu_id=s._id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Reset Password: {{ s.full_name }}</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">New Password</label>
+                                                <input type="password" name="new_password" class="form-control" required placeholder="Min 8 chars, 1 uppercase, 1 lowercase, 1 number">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Confirm New Password</label>
+                                                <input type="password" name="confirm_password" class="form-control" required placeholder="Confirm password">
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="must_change" id="mc_stu_hod{{ s._id }}" checked>
+                                                <label class="form-check-label small" for="mc_stu_hod{{ s._id }}">
+                                                    Require password change on next login
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-sm btn-primary">Update Password</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-people display-6 d-block mb-2"></i>
+                        No students enrolled in your department matching the filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

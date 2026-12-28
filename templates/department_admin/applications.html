@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Department File Applications - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}Department Admin &bull; {{ department.name }} &bull; File Applications{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Department File Tracking Registry</h4>
+        <p class="text-muted small mb-0">Active and processed file applications under {{ department.name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('applications.create') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> Create New Request
+        </a>
+    </div>
+</div>
+
+<!-- Status Filters -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="small fw-bold text-muted me-2"><i class="bi bi-funnel me-1"></i>Filter Status:</span>
+            <a href="{{ url_for('department_admin.applications') }}" class="btn btn-xs btn-outline-secondary {% if not status_filter or status_filter == 'all' %}active{% endif %}">All</a>
+            <a href="{{ url_for('department_admin.applications', status='submitted') }}" class="btn btn-xs btn-outline-secondary {% if status_filter == 'submitted' %}active{% endif %}">Submitted</a>
+            <a href="{{ url_for('department_admin.applications', status='under_processing') }}" class="btn btn-xs btn-outline-warning {% if status_filter == 'under_processing' %}active{% endif %}">In Review</a>
+            <a href="{{ url_for('department_admin.applications', status='pending_hod_approval') }}" class="btn btn-xs btn-outline-info {% if status_filter == 'pending_hod_approval' %}active{% endif %}">Pending HOD</a>
+            <a href="{{ url_for('department_admin.applications', status='approved') }}" class="btn btn-xs btn-outline-success {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+            <a href="{{ url_for('department_admin.applications', status='completed') }}" class="btn btn-xs btn-outline-primary {% if status_filter == 'completed' %}active{% endif %}">Completed</a>
+            <a href="{{ url_for('department_admin.applications', status='forwarded') }}" class="btn btn-xs btn-outline-secondary {% if status_filter == 'forwarded' %}active{% endif %}">Forwarded</a>
+            <a href="{{ url_for('department_admin.applications', status='rejected') }}" class="btn btn-xs btn-outline-danger {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+        </div>
+    </div>
+</div>
+
+<!-- Applications Table -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-files text-primary me-2"></i>Files in Department</span>
+        <span class="badge bg-secondary">{{ applications | length }} Application(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-muted">
+                    <th>Application ID</th>
+                    <th>Date</th>
+                    <th>Subject</th>
+                    <th>Applicant</th>
+                    <th>Origin &rarr; Target</th>
+                    <th>Assigned To</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app_item in applications %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('applications.view', app_id=app_item.application_id) }}" class="fw-bold text-primary font-monospace text-decoration-none">
+                            {{ app_item.application_id }}
+                        </a>
+                    </td>
+                    <td class="small text-muted">{{ app_item.created_at.strftime('%d-%b-%Y') if app_item.created_at else 'N/A' }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ app_item.subject }}</div>
+                    </td>
+                    <td>
+                        <div class="small fw-semibold">{{ app_item.sender_name }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">{{ app_item.sender_role | title }}</div>
+                    </td>
+                    <td class="small">
+                        <span>{{ app_item.origin_department_name }}</span>
+                        {% if app_item.origin_department_name != app_item.destination_department_name %}
+                        <i class="bi bi-arrow-right text-muted mx-1"></i>
+                        <span class="text-primary">{{ app_item.destination_department_name }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if app_item.current_assigned_to_name %}
+                        <span class="badge bg-light text-dark border">
+                            <i class="bi bi-person me-1"></i>{{ app_item.current_assigned_to_name }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted small fst-italic">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if app_item.status == 'submitted' %}
+                        <span class="badge bg-secondary">Submitted</span>
+                        {% elif app_item.status == 'under_processing' %}
+                        <span class="badge bg-warning text-dark">In Review</span>
+                        {% elif app_item.status == 'pending_hod_approval' %}
+                        <span class="badge bg-info text-dark">Pending HOD</span>
+                        {% elif app_item.status == 'approved' %}
+                        <span class="badge bg-success">Approved</span>
+                        {% elif app_item.status == 'completed' %}
+                        <span class="badge bg-primary">Completed</span>
+                        {% elif app_item.status == 'forwarded' %}
+                        <span class="badge bg-secondary">Forwarded</span>
+                        {% elif app_item.status == 'rejected' %}
+                        <span class="badge bg-danger">Rejected</span>
+                        {% elif app_item.status == 'returned' %}
+                        <span class="badge bg-warning text-dark">Returned</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ app_item.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('applications.view', app_id=app_item.application_id) }}" class="btn btn-sm btn-outline-primary">
+                            Manage File
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+                        No file applications found matching the selected criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

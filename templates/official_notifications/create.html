@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Publish Official Notification - University Portal{% endblock %}
+{% block breadcrumb %}Official Notifications &bull; Publish New PDF Document{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-file-earmark-plus text-primary me-2"></i>Publish Official Notification</h4>
+                <p class="text-muted small mb-0">Upload and publish an official university or departmental PDF notification</p>
+            </div>
+            <a href="{{ url_for('official_notifications.list_notifications') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Notification Details</span>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('official_notifications.create') }}" enctype="multipart/form-data" id="createOfficialNotifForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    {% if current_user.role == 'super_admin' %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Visibility Scope <span class="text-danger">*</span></label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input scope-radio" type="radio" name="scope" id="scopeUni" value="university"
+                                       {% if form_data.get('scope', 'university') == 'university' %}checked{% endif %}>
+                                <label class="form-check-label" for="scopeUni">
+                                    <strong>University-Wide</strong> <span class="text-muted small">(Visible to all departments)</span>
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input scope-radio" type="radio" name="scope" id="scopeSelected" value="selected_departments"
+                                       {% if form_data.get('scope') == 'selected_departments' %}checked{% endif %}>
+                                <label class="form-check-label" for="scopeSelected">
+                                    <strong>Selected Departments</strong>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 {% if form_data.get('scope', 'university') != 'selected_departments' %}d-none{% endif %}" id="targetDepartmentsGroup">
+                        <label class="form-label fw-semibold">Select Target Departments <span class="text-danger">*</span></label>
+                        <div class="border rounded p-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+                            <div class="row g-2">
+                                {% for d in departments %}
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="target_department_ids" value="{{ d._id }}" id="dept_{{ d._id }}">
+                                        <label class="form-check-label small" for="dept_{{ d._id }}">
+                                            {{ d.name }} <span class="text-muted">({{ d.code }})</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-light border small mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-building text-primary"></i>
+                        <span>
+                            <strong>Publishing Scope:</strong> Departmental Notification for <strong>{{ own_dept.name if own_dept else 'Your Department' }}</strong> only.
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="subject" class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
+                        <input type="text" id="subject" name="subject" class="form-control" required maxlength="250"
+                               value="{{ form_data.get('subject', '') }}"
+                               placeholder="Enter formal notification subject (e.g. Revised Fall 2026 Examination Datesheet)">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="pdf_file" class="form-label fw-semibold">Upload Notification (PDF Only) <span class="text-danger">*</span></label>
+                        <input type="file" id="pdf_file" name="pdf_file" class="form-control" accept=".pdf,application/pdf" required>
+                        <div class="form-text">
+                            Only verified PDF documents up to <strong>{{ max_mb }} MB</strong> are permitted. Original layout, letterhead, stamps, and signatures are preserved cleanly.
+                        </div>
+                        <div id="pdfPreviewInfo" class="mt-2 small text-success d-none"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('official_notifications.list_notifications') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary" id="publishNotifBtn">
+                            <i class="bi bi-send-check me-1"></i>Publish Official Notification
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const scopeRadios = document.querySelectorAll(".scope-radio");
+    const targetGroup = document.getElementById("targetDepartmentsGroup");
+    function toggleDeptBox() {
+        const selected = document.querySelector('input[name="scope"]:checked');
+        if (targetGroup && selected) {
+            if (selected.value === "selected_departments") {
+                targetGroup.classList.remove("d-none");
+            } else {
+                targetGroup.classList.add("d-none");
+            }
+        }
+    }
+    scopeRadios.forEach(r => r.addEventListener("change", toggleDeptBox));
+    toggleDeptBox();
+
+    const pdfInput = document.getElementById("pdf_file");
+    const pdfInfo = document.getElementById("pdfPreviewInfo");
+    if (pdfInput && pdfInfo) {
+        pdfInput.addEventListener("change", function() {
+            const file = this.files && this.files[0];
+            if (!file) {
+                pdfInfo.classList.add("d-none");
+                return;
+            }
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            if (!file.name.toLowerCase().endsWith(".pdf")) {
+                pdfInfo.className = "mt-2 small text-danger";
+                pdfInfo.innerText = "Only .pdf files are supported.";
+                return;
+            }
+            pdfInfo.className = "mt-2 small text-success";
+            pdfInfo.innerText = `Selected PDF: ${file.name} (${sizeMb} MB)`;
+        });
+    }
+
+    const form = document.getElementById("createOfficialNotifForm");
+    const btn = document.getElementById("publishNotifBtn");
+    if (form && btn) {
+        form.addEventListener("submit", function() {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Publishing...';
+        });
+    }
+});
+</script>
+{% endblock %}

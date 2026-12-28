@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard{% endblock %}
+
+{% block breadcrumb %}Staff &bull; Department Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}</h4>
+        <p class="text-muted small mb-0">{{ stats.designation }} &bull; Department of {{ stats.department_name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('staff.profile') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-person-circle me-1"></i> My Profile
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Member Category</div>
+                <div class="fs-5 fw-bold text-dark">{{ stats.member_category }}</div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-person-badge"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Designation</div>
+                <div class="fs-5 fw-bold text-dark text-truncate" style="max-width: 170px;">{{ stats.designation }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-briefcase"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">System Role</div>
+                <div class="fs-5 fw-bold text-success">{{ stats.system_role }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-shield-check"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Department</div>
+                <div class="fs-5 fw-bold text-dark text-truncate" style="max-width: 170px;">{{ stats.department_name }}</div>
+            </div>
+            <div class="stat-icon bg-secondary bg-opacity-10 text-dark">
+                <i class="bi bi-building"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile & File Management Overview -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <span><i class="bi bi-info-circle me-1 text-primary"></i> Staff Member Details</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <th class="text-muted fw-semibold" style="width: 35%;">Full Name:</th>
+                                <td class="fw-bold">{{ current_user.full_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Employee ID:</th>
+                                <td><span class="badge bg-light text-dark border">{{ stats.employee_id }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Member Category:</th>
+                                <td><span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25">{{ stats.member_category }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Designation:</th>
+                                <td class="fw-semibold text-primary">{{ stats.designation }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Department:</th>
+                                <td>{{ stats.department_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Username:</th>
+                                <td><code>{{ current_user.username }}</code></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Email:</th>
+                                <td>{{ current_user.email }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Contact Phone:</th>
+                                <td>{{ current_user.phone }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Account Status:</th>
+                                <td>
+                                    {% if current_user.is_active %}
+                                        <span class="badge-active">Active</span>
+                                    {% else %}
+                                        <span class="badge-inactive">Deactivated</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-folder2-open me-1 text-primary"></i> File Tracking Portal</span>
+                <a href="{{ url_for('applications.create') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i> New Request
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <a href="{{ url_for('applications.assigned_to_me') }}" class="card text-decoration-none p-3 border bg-light h-100 text-center">
+                            <div class="fs-4 fw-bold text-primary">{{ stats.assigned_count }}</div>
+                            <div class="small text-muted">Assigned Tasks</div>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('applications.my_requests') }}" class="card text-decoration-none p-3 border bg-light h-100 text-center">
+                            <div class="fs-4 fw-bold text-success">{{ stats.my_requests_count }}</div>
+                            <div class="small text-muted">My Requests</div>
+                        </a>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold small text-dark mb-2">Recent Delegated Tasks</h6>
+                <div class="list-group list-group-flush mb-3">
+                    {% for task in assigned_tasks %}
+                    <a href="{{ url_for('applications.view', app_id=task.application_id) }}" class="list-group-item list-group-item-action px-2 py-2 small">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold font-monospace text-primary">{{ task.application_id }}</span>
+                            <span class="badge bg-warning text-dark" style="font-size: 0.65rem;">Process</span>
+                        </div>
+                        <div class="text-truncate text-dark fw-semibold">{{ task.subject }}</div>
+                    </a>
+                    {% else %}
+                    <div class="text-muted small py-2 text-center">No pending tasks delegated.</div>
+                    {% endfor %}
+                </div>
+
+                <div class="pt-2 border-top d-flex gap-2">
+                    <a href="{{ url_for('applications.assigned_to_me') }}" class="btn btn-sm btn-outline-primary w-50">
+                        <i class="bi bi-list-task me-1"></i> All Tasks
+                    </a>
+                    <a href="{{ url_for('applications.my_requests') }}" class="btn btn-sm btn-outline-secondary w-50">
+                        <i class="bi bi-files me-1"></i> My Requests
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include "_dashboard_official_comms.html" %}
+{% endblock %}
+

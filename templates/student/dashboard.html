@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block breadcrumb %}Student &bull; Academic Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Welcome, {{ student.full_name }}</h4>
+        <p class="text-muted small mb-0">{{ student.registration_number }} &bull; {{ student.program }} &bull; {{ stats.academic_semester }} &bull; Department of {{ stats.department_name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('student.profile') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-person-circle me-1"></i> My Profile
+        </a>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Degree Program</div>
+                <div class="stat-value text-primary fs-3">{{ stats.program }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-mortarboard"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Academic Session</div>
+                <div class="stat-value fs-4 text-dark">{{ stats.academic_semester }}</div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-calendar3"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Designation / Level</div>
+                <div class="stat-value text-dark fs-5">{{ stats.designation }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-person-badge"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Department</div>
+                <div class="fs-5 fw-bold text-dark text-truncate" style="max-width: 170px;">{{ stats.department_name }}</div>
+            </div>
+            <div class="stat-icon bg-secondary bg-opacity-10 text-dark">
+                <i class="bi bi-building"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Profile & File Management Details -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <span><i class="bi bi-mortarboard me-1 text-primary"></i> Student Academic Information</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <th class="text-muted fw-semibold" style="width: 35%;">Full Name:</th>
+                                <td class="fw-bold">{{ student.full_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Registration No:</th>
+                                <td><span class="badge bg-light text-dark border">{{ student.registration_number }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Degree Program:</th>
+                                <td><span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">{{ student.program }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Academic Session:</th>
+                                <td><span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25">{{ student.academic_semester }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Student Level:</th>
+                                <td class="fw-semibold text-dark">{{ stats.designation }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Department:</th>
+                                <td>{{ stats.department_name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Username:</th>
+                                <td><code>{{ current_user.username }}</code></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Email:</th>
+                                <td>{{ student.email }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Contact Phone:</th>
+                                <td>{{ student.phone }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Account Status:</th>
+                                <td>
+                                    {% if student.is_active %}
+                                        <span class="badge-active">Active</span>
+                                    {% else %}
+                                        <span class="badge-inactive">Deactivated</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-folder2-open me-1 text-primary"></i> File Tracking Portal</span>
+                <a href="{{ url_for('applications.create') }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i> New Request
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="p-3 bg-light rounded-3 border mb-3 text-center">
+                    <div class="fs-3 fw-bold text-primary">{{ stats.my_requests_count }}</div>
+                    <div class="small text-muted">Total Submitted Applications</div>
+                </div>
+
+                <h6 class="fw-bold small text-dark mb-2">Recent Applications</h6>
+                <div class="list-group list-group-flush mb-3">
+                    {% for req in my_requests %}
+                    <a href="{{ url_for('applications.view', app_id=req.application_id) }}" class="list-group-item list-group-item-action px-2 py-2 small">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold font-monospace text-primary">{{ req.application_id }}</span>
+                            <span class="badge {% if req.status == 'approved' %}bg-success{% elif req.status == 'completed' %}bg-primary{% else %}bg-secondary{% endif %}" style="font-size: 0.65rem;">
+                                {{ req.status | replace('_', ' ') | title }}
+                            </span>
+                        </div>
+                        <div class="text-truncate text-dark fw-semibold">{{ req.subject }}</div>
+                    </a>
+                    {% else %}
+                    <div class="text-muted small py-3 text-center">You haven't initiated any requests yet.</div>
+                    {% endfor %}
+                </div>
+
+                <div class="pt-2 border-top">
+                    <a href="{{ url_for('applications.my_requests') }}" class="btn btn-sm btn-outline-primary w-100">
+                        <i class="bi bi-files me-1"></i> View All My Requests
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include "_dashboard_official_comms.html" %}
+{% endblock %}

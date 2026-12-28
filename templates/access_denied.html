@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied - 403 Forbidden{% endblock %}
+
+{% block breadcrumb %}Security &bull; Access Denied{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+        <div class="card border-0 shadow-sm p-4 p-md-5">
+            <div class="mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger p-4 mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-shield-slash-fill fs-1"></i>
+                </div>
+                <h3 class="fw-bold text-danger mb-2">403 &bull; Access Denied</h3>
+                <p class="text-muted">
+                    {{ error_message or "You do not have the required permissions or role privileges to view or perform operations on this resource." }}
+                </p>
+                {% if required_roles %}
+                <div class="alert alert-secondary text-start small mb-3">
+                    <strong>Allowed Roles:</strong> {{ required_roles | join(', ') }}<br>
+                    <strong>Your Current Role:</strong> {{ user_role }}
+                </div>
+                {% endif %}
+            </div>
+            <div>
+                <a href="/" class="btn btn-primary px-4">
+                    <i class="bi bi-house-door-fill me-1"></i> Return to My Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

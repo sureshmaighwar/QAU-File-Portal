@@ -1,0 +1,676 @@
+{% extends "base.html" %}
+
+{% block title %}File {{ app.application_id }} - {{ app.subject }}{% endblock %}
+
+{% block breadcrumb %}Applications &bull; File {{ app.application_id }}{% endblock %}
+
+{% block content %}
+{% if current_user.role == 'super_admin' %}
+<div class="alert alert-secondary d-flex align-items-center mb-4 shadow-sm border">
+    <i class="bi bi-shield-check fs-3 text-primary me-3"></i>
+    <div>
+        <strong class="text-dark">Super Admin Read-Only Application Monitoring</strong>
+        <div class="small text-muted">You have university-wide read-only access to this file's status, tracking timeline, assignments, and non-confidential notes. Workflow modifications, approvals, and HOD confidential notes are restricted.</div>
+    </div>
+</div>
+{% endif %}
+
+{% if app.is_closed or app.status == 'closed' %}
+<div class="alert alert-dark d-flex align-items-center mb-4 shadow-sm border border-secondary bg-dark text-white">
+    <i class="bi bi-lock-fill fs-2 text-warning me-3"></i>
+    <div class="flex-grow-1">
+        <strong class="text-white fs-6">Application File Closed &amp; Locked in Read-Only Mode</strong>
+        <div class="small text-light text-opacity-75 mt-1">
+            Final Decision: <span class="badge bg-{{ 'success' if app.final_decision == 'approved' else 'danger' }} text-uppercase">{{ app.final_decision or 'Closed' }}</span>
+            {% if app.closed_at %}&bull; Closed on {{ app.closed_at.strftime('%d-%b-%Y %I:%M %p') }}{% endif %}
+            {% if app.closed_by_name %}&bull; Closed by {{ app.closed_by_name }}{% endif %}
+            {% if app.rejection_reason %}<br>&bull; Rejection Reason: <span class="fst-italic text-warning">"{{ app.rejection_reason }}"</span>{% endif %}
+            <div class="mt-1">All editing, forwarding, task assignment, commenting, and decision modifications are blocked. Only an authorized Head of Department (HOD) can reopen this file with a mandatory reason.</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if app.status == 'returned' and app.revision_instructions %}
+<div class="alert alert-warning d-flex align-items-center mb-4 shadow-sm border border-warning bg-warning bg-opacity-10">
+    <i class="bi bi-arrow-counterclockwise fs-2 text-warning me-3"></i>
+    <div class="flex-grow-1">
+        <strong class="text-dark fs-6"><i class="bi bi-exclamation-circle-fill text-warning me-1"></i>Returned for Revision by Head of Department</strong>
+        <div class="text-dark mt-1">Instructions: <span class="fst-italic fw-semibold text-danger">"{{ app.revision_instructions }}"</span></div>
+        <div class="small text-muted mt-1">Review the instructions above, update verification remarks, or forward to another member, and submit directly to HOD once complete.</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Top Header & Status -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="fs-4 fw-bold font-monospace text-primary">{{ app.application_id }}</span>
+            {% if app.is_closed or app.status == 'closed' %}
+            <span class="badge bg-dark fs-6"><i class="bi bi-lock-fill me-1"></i>Closed ({{ (app.final_decision or 'Finalized') | title }})</span>
+            {% elif app.status == 'submitted' %}
+            <span class="badge bg-secondary fs-6">Submitted</span>
+            {% elif app.status == 'under_processing' %}
+            <span class="badge bg-warning text-dark fs-6"><i class="bi bi-hourglass-split me-1"></i>Under Processing</span>
+            {% elif app.status == 'pending_hod_approval' %}
+            <span class="badge bg-info text-dark fs-6"><i class="bi bi-clock-history me-1"></i>Pending HOD Approval</span>
+            {% elif app.status == 'approved' %}
+            <span class="badge bg-success fs-6"><i class="bi bi-check-circle me-1"></i>Approved by HOD</span>
+            {% elif app.status == 'completed' %}
+            <span class="badge bg-primary fs-6"><i class="bi bi-check-all me-1"></i>Completed</span>
+            {% elif app.status == 'forwarded' %}
+            <span class="badge bg-secondary fs-6"><i class="bi bi-arrow-right-circle me-1"></i>Forwarded</span>
+            {% elif app.status == 'rejected' %}
+            <span class="badge bg-danger fs-6"><i class="bi bi-x-circle me-1"></i>Rejected</span>
+            {% elif app.status == 'returned' %}
+            <span class="badge bg-warning text-dark fs-6"><i class="bi bi-arrow-counterclockwise me-1"></i>Returned for Revision</span>
+            {% endif %}
+        </div>
+        <h4 class="fw-bold mb-0 text-dark">{{ app.subject }}</h4>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('applications.my_requests') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to My Requests
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: File Details, Timeline & Comments -->
+    <div class="col-lg-8">
+        <!-- Overview Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-card-text text-primary me-2"></i>Application Details</span>
+            </div>
+            <div class="card-body">
+                <!-- Metadata Row -->
+                <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Initiating Applicant</div>
+                        <div class="fw-bold text-dark">{{ app.sender_name }}</div>
+                        <div class="small text-muted">{{ app.sender_role | title }} {% if app.sender_identifier %}({{ app.sender_identifier }}){% endif %}</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Routing Pathway</div>
+                        <div class="fw-bold text-dark">{{ app.origin_department_name }}</div>
+                        <div class="small text-primary">&rarr; {{ app.destination_department_name }}</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Current File Location</div>
+                        <div class="fw-bold text-danger"><i class="bi bi-geo-alt-fill me-1"></i>{{ app.current_department_name }}</div>
+                        <div class="small text-muted">Physical &amp; Digital Desk</div>
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Status / Lifecycle</div>
+                        <div class="fw-bold text-dark text-capitalize">{{ app.status.replace('_', ' ') }}</div>
+                        <div class="small text-muted">ID: {{ app.application_id }}</div>
+                    </div>
+                </div>
+
+                <!-- Responsibility Tracking Row (Requirement 4) -->
+                <div class="row g-3 mb-4 p-3 bg-light bg-opacity-75 rounded-3 border border-primary border-opacity-25">
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Current Responsible Person</div>
+                        {% if app.current_responsible_user_name %}
+                        <div class="fw-bold text-success"><i class="bi bi-person-check-fill me-1"></i>{{ app.current_responsible_user_name }}</div>
+                        <div class="small text-muted">{{ (app.current_responsible_role or 'Staff') | title }}</div>
+                        {% elif app.current_assigned_to_name %}
+                        <div class="fw-bold text-success"><i class="bi bi-person-check-fill me-1"></i>{{ app.current_assigned_to_name }}</div>
+                        <div class="small text-muted">{{ (app.current_assigned_role or 'Staff') | title }}</div>
+                        {% else %}
+                        <div class="text-muted fst-italic">None (Unassigned)</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Previous Responsible Person</div>
+                        {% if app.previous_responsible_user_name %}
+                        <div class="fw-semibold text-secondary">{{ app.previous_responsible_user_name }}</div>
+                        <div class="small text-muted">{{ (app.previous_responsible_role or 'Staff') | title }} <span class="badge bg-secondary" style="font-size:0.6rem;">Read-Only</span></div>
+                        {% else %}
+                        <div class="text-muted fst-italic">None (Initial Assignment)</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Assigned By</div>
+                        {% if app.assigned_by_name %}
+                        <div class="fw-semibold text-dark">{{ app.assigned_by_name }}</div>
+                        <div class="small text-muted">{{ (app.assigned_by_role or 'Admin') | title }}</div>
+                        {% else %}
+                        <div class="text-muted fst-italic">N/A</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted">Assignment Date &amp; Remarks</div>
+                        {% if app.assignment_date %}
+                        <div class="small fw-semibold text-dark">{{ app.assignment_date.strftime('%d-%b-%Y %I:%M %p') }}</div>
+                        {% if app.assignment_remarks %}
+                        <div class="small text-muted text-truncate" title="{{ app.assignment_remarks }}">"{{ app.assignment_remarks }}"</div>
+                        {% endif %}
+                        {% else %}
+                        <div class="text-muted fst-italic">N/A</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- HOD Formal Approvals Row -->
+                <div class="row g-3 mb-4">
+                    {% if app.origin_hod_approval %}
+                    <div class="col-md-6">
+                        <div class="p-3 border rounded-3 bg-success bg-opacity-10 border-success">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-success small"><i class="bi bi-shield-check me-1"></i>Origin HOD Decision: {{ app.origin_hod_approval.decision | upper }}</span>
+                                <span class="small text-muted">{{ app.origin_hod_approval.date.strftime('%d-%b-%Y') if app.origin_hod_approval.date else '' }}</span>
+                            </div>
+                            <div class="small text-dark fw-semibold">Decided by: {{ app.origin_hod_approval.approved_by_name }}</div>
+                            {% if app.origin_hod_approval.remarks %}
+                            <div class="small text-muted mt-1 fst-italic">"{{ app.origin_hod_approval.remarks }}"</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if app.destination_hod_approval %}
+                    <div class="col-md-6">
+                        <div class="p-3 border rounded-3 bg-primary bg-opacity-10 border-primary">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-primary small"><i class="bi bi-shield-check me-1"></i>Destination HOD Decision: {{ app.destination_hod_approval.decision | upper }}</span>
+                                <span class="small text-muted">{{ app.destination_hod_approval.date.strftime('%d-%b-%Y') if app.destination_hod_approval.date else '' }}</span>
+                            </div>
+                            <div class="small text-dark fw-semibold">Decided by: {{ app.destination_hod_approval.approved_by_name }}</div>
+                            {% if app.destination_hod_approval.remarks %}
+                            <div class="small text-muted mt-1 fst-italic">"{{ app.destination_hod_approval.remarks }}"</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Body Content -->
+                <h6 class="fw-bold text-dark mb-2">Subject / Application Body</h6>
+                <div class="p-3 bg-white border rounded-3 mb-4 text-dark" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.6;">{{ app.body }}</div>
+
+                {% if app.remarks %}
+                <h6 class="fw-bold text-dark mb-1">Initial Routing Remarks</h6>
+                <div class="small text-muted mb-4 fst-italic bg-light p-2 rounded border">"{{ app.remarks }}"</div>
+                {% endif %}
+
+                <!-- Supporting Documents (Requirement 14) -->
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-paperclip me-1 text-primary"></i>Supporting Documents</h6>
+                    {% if app.attachments and app.attachments | length > 0 %}
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        {% for file in app.attachments %}
+                        <a href="{{ url_for('applications.download_attachment', app_id=app.application_id, filename=file.filename) }}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2" target="_blank">
+                            <i class="bi bi-file-earmark-arrow-down text-primary fs-5"></i>
+                            <div class="text-start">
+                                <div class="fw-semibold text-truncate" style="max-width: 220px;">{{ file.original_name }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ (file.file_size / 1024) | round(1) }} KB {% if file.uploader_name %}&bull; by {{ file.uploader_name }}{% endif %}</div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="p-3 bg-light rounded text-muted small border fst-italic">
+                        <i class="bi bi-info-circle me-1"></i>No supporting documents attached.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Timeline Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-clock-history text-secondary me-2"></i>Permanent Audit Trail Timeline</span>
+            </div>
+            <div class="card-body">
+                {% if timeline and timeline | length > 0 %}
+                <div class="timeline">
+                    {% for item in timeline %}
+                    <div class="timeline-item mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <span class="fw-bold text-dark small">{{ item.actor_name }}</span>
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis border ms-1" style="font-size: 0.65rem;">{{ item.actor_role | title }}</span>
+                                <span class="text-muted small">&bull; {{ item.department_name }}</span>
+                            </div>
+                            <span class="small text-muted font-monospace" style="font-size: 0.75rem;">
+                                {{ item.timestamp.strftime('%d-%b-%Y %I:%M %p') if item.timestamp else '' }}
+                            </span>
+                        </div>
+                        <div class="small fw-semibold text-primary mb-1">
+                            {% if item.action == 'submitted' %}
+                            <i class="bi bi-file-earmark-plus me-1"></i>Application Created &amp; Submitted
+                            {% elif item.action == 'assigned' %}
+                            <i class="bi bi-person-check me-1"></i>Task Assigned to Member
+                            {% elif item.action == 'reassigned' %}
+                            <i class="bi bi-arrow-repeat me-1"></i>Responsibility Reassigned
+                            {% elif item.action == 'processing_remarks_added' %}
+                            <i class="bi bi-pencil me-1"></i>Processing Remarks Added
+                            {% elif item.action == 'submitted_to_hod' %}
+                            <i class="bi bi-send me-1"></i>Submitted to Head of Department for Approval
+                            {% elif item.action == 'hod_approved' %}
+                            <i class="bi bi-check-circle me-1 text-success"></i>HOD Approval Granted
+                            {% elif item.action == 'closed_approved' %}
+                            <i class="bi bi-check2-all me-1 text-success"></i>Final Approval Granted &bull; File Closed
+                            {% elif item.action == 'closed_rejected' %}
+                            <i class="bi bi-x-circle me-1 text-danger"></i>HOD Rejection &bull; File Closed
+                            {% elif item.action == 'hod_rejected' %}
+                            <i class="bi bi-x-circle me-1 text-danger"></i>HOD Rejection
+                            {% elif item.action == 'hod_returned' %}
+                            <i class="bi bi-arrow-counterclockwise me-1 text-warning"></i>Returned for Revision
+                            {% elif item.action == 'forwarded_to_department' %}
+                            <i class="bi bi-arrow-right-circle me-1"></i>Cross-Department Forwarding
+                            {% elif item.action == 'reopened' %}
+                            <i class="bi bi-unlock-fill me-1 text-warning"></i>Application Reopened by HOD
+                            {% elif item.action == 'completed' %}
+                            <i class="bi bi-check-all me-1 text-success"></i>Application Completed &amp; Closed
+                            {% else %}
+                            <i class="bi bi-dot me-1"></i>{{ item.action.replace('_', ' ') | title }}
+                            {% endif %}
+                        </div>
+                        <p class="small text-secondary mb-0 bg-light p-2 rounded border">{{ item.remarks }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">No audit history entries recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-chat-left-dots text-primary me-2"></i>Notes &amp; Remarks</span>
+                <span class="badge bg-secondary">{{ comments | length }} note(s)</span>
+            </div>
+            <div class="card-body">
+                {% if comments and comments | length > 0 %}
+                <div class="comments-list mb-4">
+                    {% for c in comments %}
+                    <div class="p-3 mb-2 rounded border {% if c.visibility == 'confidential' %}bg-danger bg-opacity-10 border-danger{% elif c.visibility == 'internal' %}bg-warning bg-opacity-10 border-warning{% else %}bg-light{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <strong class="text-dark small">{{ c.user_name }}</strong>
+                                <span class="badge bg-light text-dark border ms-1" style="font-size: 0.65rem;">{{ c.user_role | title }}</span>
+                                {% if c.visibility == 'confidential' %}
+                                <span class="badge bg-danger ms-1"><i class="bi bi-lock-fill me-1"></i>HOD Confidential</span>
+                                {% elif c.visibility == 'internal' %}
+                                <span class="badge bg-warning text-dark ms-1"><i class="bi bi-shield-lock me-1"></i>Department Internal</span>
+                                {% else %}
+                                <span class="badge bg-info-subtle text-info-emphasis ms-1">Public</span>
+                                {% endif %}
+                            </div>
+                            <span class="text-muted" style="font-size: 0.72rem;">{{ c.created_at.strftime('%d-%b-%Y %I:%M %p') if c.created_at else '' }}</span>
+                        </div>
+                        <p class="small text-dark mb-0" style="white-space: pre-wrap;">{{ c.comment_text }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted small mb-4">No notes or comments posted yet.</p>
+                {% endif %}
+
+                <!-- Add Comment Form (Locked when Closed) -->
+                {% if not (app.is_closed or app.status == 'closed') and current_user.role != 'super_admin' %}
+                <h6 class="fw-bold small text-dark mb-2">Post a Remark / Comment</h6>
+                <form method="POST" action="{{ url_for('applications.post_comment', app_id=app.application_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <textarea name="comment_text" rows="2" class="form-control form-control-sm" placeholder="Add remarks or notes..." required></textarea>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <select name="visibility" class="form-select form-select-sm" style="width: auto;">
+                                <option value="public">Public (Visible to Applicant)</option>
+                                {% if current_user.role != 'student' %}
+                                <option value="internal">Department Internal</option>
+                                {% endif %}
+                                {% if current_user.role == 'hod' %}
+                                <option value="confidential">HOD Confidential (Strictly HOD Only)</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            <i class="bi bi-send me-1"></i> Post Comment
+                        </button>
+                    </div>
+                </form>
+                {% elif (app.is_closed or app.status == 'closed') %}
+                <div class="p-2 bg-light rounded text-muted small border text-center fst-italic">
+                    <i class="bi bi-lock me-1"></i>Commenting is locked for this closed file.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Contextual Action Panels -->
+    <div class="col-lg-4">
+        <!-- SUPER ADMIN MONITORING PANEL -->
+        {% if current_user.role == 'super_admin' %}
+        <div class="card shadow-sm mb-4 border-secondary">
+            <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-eye text-primary me-2"></i>Monitoring Overview</span>
+                <span class="badge bg-light text-dark">Read-Only</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold">Current Desk / Location</div>
+                    <div class="fw-bold fs-6 text-primary">{{ app.current_department_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold">Origin Department</div>
+                    <div class="fw-semibold text-dark">{{ app.origin_department_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold">Target Department</div>
+                    <div class="fw-semibold text-dark">{{ app.destination_department_name }}</div>
+                </div>
+                <div class="mb-3">
+                    <div class="text-muted small text-uppercase fw-semibold">Responsible Assignee</div>
+                    <div class="fw-semibold text-dark">
+                        {% if app.current_responsible_user_name %}
+                            {{ app.current_responsible_user_name }} ({{ (app.current_responsible_role or 'Staff') | title }})
+                        {% elif app.current_assigned_to_name %}
+                            {{ app.current_assigned_to_name }} ({{ (app.current_assigned_role or 'Staff') | title }})
+                        {% else %}
+                            <span class="text-muted fst-italic">Unassigned</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <hr>
+                <a href="{{ url_for('super_admin.applications') }}" class="btn btn-outline-secondary btn-sm w-100">
+                    <i class="bi bi-arrow-left me-1"></i> Back to All Applications
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- CLOSED FILE ACTIONS: HOD REOPEN PANEL (Requirement 3) -->
+        {% if (app.is_closed or app.status == 'closed') and current_user.role != 'super_admin' %}
+            {% if is_curr_hod or current_user.role == 'hod' %}
+            <div class="card shadow-sm mb-4 border-warning">
+                <div class="card-header bg-warning bg-opacity-25 py-3">
+                    <span class="fw-bold text-dark"><i class="bi bi-arrow-counterclockwise me-2"></i>Reopen Closed Application</span>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">As Head of Department, you can reopen this closed file. A mandatory reason is required and will be permanently recorded in the audit history.</p>
+                    <form method="POST" action="{{ url_for('hod.reopen_app', app_id=app.application_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="reopen_reason" class="form-label small fw-semibold">Mandatory Reason for Reopening <span class="text-danger">*</span></label>
+                            <textarea name="reason" id="reopen_reason" rows="3" class="form-control form-control-sm" placeholder="Provide justification for reopening this file..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 fw-semibold text-dark btn-sm">
+                            <i class="bi bi-unlock-fill me-1"></i> Reopen Application
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="card shadow-sm mb-4 border-secondary">
+                <div class="card-header bg-secondary text-white py-3">
+                    <span class="fw-bold"><i class="bi bi-lock-fill me-2"></i>Actions Locked</span>
+                </div>
+                <div class="card-body text-center py-4">
+                    <i class="bi bi-shield-lock-fill text-muted" style="font-size: 2.5rem;"></i>
+                    <h6 class="fw-bold text-dark mt-2 mb-1">File is Closed &amp; Locked</h6>
+                    <p class="small text-muted mb-0">Workflow operations are closed in read-only mode.</p>
+                </div>
+            </div>
+            {% endif %}
+
+        {% elif not (app.is_closed or app.status == 'closed') %}
+
+            <!-- ASSIGNED USER ACTION PANEL (Requirement 2: Process, Forward to Colleague, Send to HOD) -->
+            {% if is_assigned_user and not (app.is_closed or app.status == 'closed') and current_user.role != 'super_admin' %}
+            <div class="card shadow-sm mb-4 border-warning">
+                <div class="card-header bg-warning bg-opacity-25 py-3">
+                    <span class="fw-bold text-dark"><i class="bi bi-pencil-square me-2"></i>My Processing Desk</span>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">This file is currently under your active processing. Add verification remarks, forward to a colleague in your department, or send directly to the HOD for formal approval.</p>
+                    
+                    <!-- Action 1: Processing remarks form -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold small text-dark mb-1"><i class="bi bi-pencil me-1 text-primary"></i>1. Record Processing Remarks</h6>
+                        <form method="POST" action="{{ url_for('applications.process_task', app_id=app.application_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-2">
+                                <textarea name="remarks" rows="2" class="form-control form-control-sm" placeholder="e.g. Verified student record and course eligibility..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-warning w-100 fw-semibold text-dark btn-sm">
+                                <i class="bi bi-check-circle me-1"></i> Record Remarks
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Action 2: Forward to Colleague in Same Department -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold small text-dark mb-1"><i class="bi bi-arrow-right-circle me-1 text-primary"></i>2. Forward to Colleague</h6>
+                        <p class="text-muted" style="font-size: 0.72rem;">Transfer processing responsibility to another Faculty or Staff member in this department. <em>Your active permissions will transition to read-only.</em></p>
+                        <form method="POST" action="{{ url_for('applications.forward_to_colleague', app_id=app.application_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-2">
+                                <select name="target_user_id" class="form-select form-select-sm" required>
+                                    <option value="">-- Select Colleague in Department --</option>
+                                    {% for u in forwardable_colleagues %}
+                                    <option value="{{ u._id }}">{{ u.full_name }} ({{ u.designation or u.role | title }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Optional handover remarks...">
+                            </div>
+                            <button type="submit" class="btn btn-outline-secondary w-100 fw-semibold btn-sm">
+                                <i class="bi bi-person-up me-1"></i> Forward to Colleague
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Action 3: Send Directly to HOD -->
+                    <div>
+                        <h6 class="small fw-bold text-dark mb-1"><i class="bi bi-send-check text-primary me-1"></i>3. Send Directly to HOD</h6>
+                        <p class="text-muted" style="font-size: 0.72rem;">Submit directly to the Head of Department for formal approval. <em>Bypasses Department Admin.</em></p>
+                        <form method="POST" action="{{ url_for('applications.send_to_hod', app_id=app.application_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-2">
+                                <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Optional submission note to HOD...">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold btn-sm">
+                                <i class="bi bi-send me-1"></i> Send Directly to HOD for Approval
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- HOD DECISION ACTION PANEL (Requirement 3: Approve, Forward Next, Return, Reject) -->
+            {% if is_curr_hod and not (app.is_closed or app.status == 'closed') and current_user.role != 'super_admin' %}
+            <div class="card shadow-sm mb-4 border-danger">
+                <div class="card-header bg-danger bg-opacity-10 py-3">
+                    <span class="fw-bold text-danger"><i class="bi bi-shield-shaded me-2"></i>Head of Department Action Desk</span>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">As the Head of Department, you hold sole executive authority to approve, forward to the next department, return for revisions, or reject this file.</p>
+                    <form method="POST" action="{{ url_for('hod.submit_decision', app_id=app.application_id) }}" id="hodActionForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">HOD Action <span class="text-danger">*</span></label>
+                            <select name="decision" class="form-select form-select-sm" id="hodDecisionSelect" required>
+                                <option value="">-- Choose HOD Action --</option>
+                                <option value="approve" class="text-success fw-bold">1. Approve Application {% if (app.current_department_id | string) == (app.destination_department_id | string) %}(Final - Closes File){% endif %}</option>
+                                <option value="forward_next" class="text-primary fw-bold">2. Forward to Next Department</option>
+                                <option value="return" class="text-warning fw-bold">3. Return for Revision</option>
+                                <option value="reject" class="text-danger fw-bold">4. Reject Application (Closes File)</option>
+                            </select>
+                        </div>
+
+                        <!-- Forward Next Department Container -->
+                        <div class="mb-3" id="hodNextDeptContainer" style="display: none;">
+                            <label class="form-label small fw-semibold text-primary"><i class="bi bi-building me-1"></i>Select Next Department <span class="text-danger">*</span></label>
+                            <select name="next_department_id" class="form-select form-select-sm">
+                                <option value="">-- Select Target Department --</option>
+                                {% for d in other_departments %}
+                                <option value="{{ d._id }}" {% if (app.destination_department_id | string) == (d._id | string) %}selected{% endif %}>
+                                    {{ d.name }} ({{ d.code }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text" style="font-size: 0.7rem;">Sequential routing: Approves current department before forwarding to the selected department.</div>
+                        </div>
+
+                        <!-- Return to Specific Member Container -->
+                        <div class="mb-3" id="hodReturnUserContainer" style="display: none;">
+                            <label class="form-label small fw-semibold text-warning"><i class="bi bi-person-lines-fill me-1"></i>Return to Member for Revision <span class="text-danger">*</span></label>
+                            <select name="return_to_user_id" class="form-select form-select-sm">
+                                <option value="">-- Select Member to Correct File --</option>
+                                {% if app.sender_id %}
+                                <option value="{{ app.sender_id }}" {% if not app.current_responsible_user_id %}selected{% endif %}>
+                                    Applicant: {{ app.sender_name }} ({{ app.sender_role | title }})
+                                </option>
+                                {% endif %}
+                                {% for u in assignable_users %}
+                                <option value="{{ u._id }}" {% if app.current_responsible_user_id and (app.current_responsible_user_id | string) == (u._id | string) %}selected{% endif %}>
+                                    {{ u.full_name }} ({{ u.designation or u.role | title }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text" style="font-size: 0.7rem;">Selected member will receive active processing responsibility and revision instructions.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="hod_remarks" class="form-label small fw-semibold" id="hodRemarksLabel">Official Remarks / Mandatory Reason</label>
+                            <textarea name="remarks" id="hod_remarks" rows="2" class="form-control form-control-sm" placeholder="Official approval remarks, mandatory rejection reason, or revision instructions..."></textarea>
+                            <div class="form-text text-muted" style="font-size: 0.7rem;">Mandatory when rejecting or returning for revision.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="conf_notes" class="form-label small fw-semibold text-danger">
+                                <i class="bi bi-lock-fill me-1"></i>Confidential Notes (Optional)
+                            </label>
+                            <textarea name="confidential_notes" id="conf_notes" rows="2" class="form-control form-control-sm" placeholder="Strictly visible to HOD only..."></textarea>
+                            <div class="form-text text-danger" style="font-size: 0.7rem;">Confidential notes are strictly hidden from all other users.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger w-100 fw-semibold btn-sm">
+                            <i class="bi bi-check2-circle me-1"></i> Submit HOD Action
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- DEPARTMENT ADMIN ACTION PANEL (Corrected: Assign Faculty, Assign Staff, Send to HOD) -->
+            {% if is_curr_dept_admin and not (app.is_closed or app.status == 'closed') and current_user.role != 'super_admin' %}
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-header bg-primary bg-opacity-10 py-3">
+                    <span class="fw-bold text-primary"><i class="bi bi-gear-fill me-2"></i>Department Admin Workflow</span>
+                </div>
+                <div class="card-body">
+                    <!-- Action 1: Assign to Faculty or Staff -->
+                    <div class="mb-4 pb-3 border-bottom">
+                        <h6 class="fw-bold small text-dark mb-1">1. Assign / Reassign Task</h6>
+                        <p class="text-muted" style="font-size: 0.72rem;">Assign this file to an academic faculty member or administrative staff member for verification.</p>
+                        <form method="POST" action="{{ url_for('department_admin.assign_app', app_id=app.application_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-2">
+                                <select name="assigned_to_user_id" class="form-select form-select-sm" required>
+                                    <option value="">-- Select Faculty or Administrative Staff --</option>
+                                    {% if dept_faculty and dept_faculty | length > 0 %}
+                                    <optgroup label="Academic Faculty">
+                                        {% for u in dept_faculty %}
+                                        <option value="{{ u._id }}" {% if app.current_responsible_user_id and (app.current_responsible_user_id | string) == (u._id | string) %}selected{% elif app.current_assigned_to_id and (app.current_assigned_to_id | string) == (u._id | string) %}selected{% endif %}>
+                                            {{ u.full_name }} ({{ u.designation }})
+                                        </option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    {% endif %}
+                                    {% if dept_staff and dept_staff | length > 0 %}
+                                    <optgroup label="Administrative Staff">
+                                        {% for u in dept_staff %}
+                                        <option value="{{ u._id }}" {% if app.current_responsible_user_id and (app.current_responsible_user_id | string) == (u._id | string) %}selected{% elif app.current_assigned_to_id and (app.current_assigned_to_id | string) == (u._id | string) %}selected{% endif %}>
+                                            {{ u.full_name }} ({{ u.designation }})
+                                        </option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    {% endif %}
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Assignment note (optional)...">
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="bi bi-person-check me-1"></i> {% if app.current_responsible_user_id %}Reassign Member{% else %}Assign Member{% endif %}
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Action 2: Send Directly to HOD -->
+                    <div>
+                        <h6 class="fw-bold small text-dark mb-1">2. Send Directly to HOD</h6>
+                        <p class="text-muted" style="font-size: 0.72rem;">Submit file directly to the Head of Department for formal approval when no staff review is needed.</p>
+                        <form method="POST" action="{{ url_for('department_admin.submit_to_hod', app_id=app.application_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-2">
+                                <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Submission note to HOD...">
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-info text-dark w-100" {% if app.status == 'pending_hod_approval' %}disabled{% endif %}>
+                                <i class="bi bi-send me-1"></i> Send Directly to HOD
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const hodSelect = document.getElementById("hodDecisionSelect");
+    if (hodSelect) {
+        hodSelect.addEventListener("change", function() {
+            const val = this.value;
+            const nextDept = document.getElementById("hodNextDeptContainer");
+            const retUser = document.getElementById("hodReturnUserContainer");
+            const remarksLabel = document.getElementById("hodRemarksLabel");
+            const remarksInput = document.getElementById("hod_remarks");
+
+            if (nextDept) nextDept.style.display = (val === "forward_next") ? "block" : "none";
+            if (retUser) retUser.style.display = (val === "return") ? "block" : "none";
+
+            if (remarksLabel && remarksInput) {
+                if (val === "reject") {
+                    remarksLabel.innerHTML = 'Mandatory Rejection Reason <span class="text-danger">*</span>';
+                    remarksInput.placeholder = "State the mandatory reason for rejecting this application...";
+                    remarksInput.required = true;
+                } else if (val === "return") {
+                    remarksLabel.innerHTML = 'Mandatory Revision Instructions <span class="text-danger">*</span>';
+                    remarksInput.placeholder = "State mandatory instructions for corrections/revisions required...";
+                    remarksInput.required = true;
+                } else if (val === "forward_next") {
+                    remarksLabel.innerHTML = 'Transmission Remarks to Next Department';
+                    remarksInput.placeholder = "Optional transmission note to receiving department...";
+                    remarksInput.required = false;
+                } else {
+                    remarksLabel.innerHTML = 'Official Approval Remarks';
+                    remarksInput.placeholder = "Official approval remarks or notes...";
+                    remarksInput.required = false;
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

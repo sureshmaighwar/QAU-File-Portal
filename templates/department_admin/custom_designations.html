@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Custom Designations - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{{ url_for('department_admin.members') }}" class="text-decoration-none text-secondary">Department Members</a>
+&bull; Custom Designations
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Custom Designations Management</h4>
+        <p class="text-muted small mb-0">Create and manage department-specific designations for {{ department.name }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('department_admin.members') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Members
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Form to Add Custom Designation -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-plus-circle text-primary me-2"></i>Add Custom Designation</span>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('department_admin.custom_designations') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label fw-bold">Member Category <span class="text-danger">*</span></label>
+                        <select class="form-select" id="category" name="category" required>
+                            {% for c in categories %}
+                                <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Choose which category this designation belongs to.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="designation_name" class="form-label fw-bold">Custom Designation Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="designation_name" name="designation_name" 
+                               placeholder="e.g. Network Administrator" required>
+                        <div class="form-text">Examples: <em>Network Administrator</em>, <em>Language Lab Assistant</em>, <em>Mathematics Lab Assistant</em>.</div>
+                    </div>
+
+                    <div class="alert alert-light border small text-muted mb-4">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                        Custom designations are stored in MongoDB linked specifically to <strong>{{ department.name }}</strong>. They will automatically appear in your member creation dropdowns without granting elevated system privileges.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-lg me-1"></i> Save Custom Designation
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Existing Custom Designations Table -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-tags text-primary me-2"></i>Active Custom Designations ({{ custom_designations|length }})</span>
+                <span class="badge bg-light text-dark border">{{ department.code }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Designation Name</th>
+                            <th>Date Created</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cd in custom_designations %}
+                        <tr>
+                            <td>
+                                {% if cd.category == 'Academic Staff' %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Academic Staff</span>
+                                {% elif cd.category == 'Administrative Staff' %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-dark border">Administrative Staff</span>
+                                {% elif cd.category == 'Student' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Student</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark border">{{ cd.category }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold text-dark">{{ cd.designation_name }}</td>
+                            <td><small class="text-muted">{{ cd.created_at.strftime('%Y-%m-%d') if cd.created_at else 'N/A' }}</small></td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('department_admin.delete_designation', custom_id=cd._id) }}" class="d-inline confirm-action" data-confirm-message="Are you sure you want to delete custom designation '{{ cd.designation_name }}'?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Designation">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="bi bi-tags display-6 d-block mb-2 text-secondary"></i>
+                                No custom designations added yet for this department.
+                                <p class="small text-muted mb-0">Use the form on the left to create specialized designations.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

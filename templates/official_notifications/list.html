@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Official Notifications - University Portal{% endblock %}
+{% block breadcrumb %}Official Notifications &bull; Formal PDF Circulars{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>Official Notifications</h4>
+        <p class="text-muted small mb-0">Formal university and departmental PDF circulars, office orders, and official documents</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if can_view_archived %}
+        <div class="btn-group btn-group-sm" role="group" aria-label="View Status">
+            <a href="{{ url_for('official_notifications.list_notifications', view='active', search=search, scope=scope_filter, department_id=department_filter, date_from=date_from, date_to=date_to) }}"
+               class="btn {% if view_mode != 'archived' %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-file-check me-1"></i>Published
+            </a>
+            <a href="{{ url_for('official_notifications.list_notifications', view='archived', search=search, scope=scope_filter, department_id=department_filter, date_from=date_from, date_to=date_to) }}"
+               class="btn {% if view_mode == 'archived' %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+                <i class="bi bi-archive me-1"></i>Archived
+            </a>
+        </div>
+        {% endif %}
+        {% if can_create %}
+        <a href="{{ url_for('official_notifications.create') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Publish Official Notification
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.role == 'department_admin' and not can_create %}
+<div class="alert alert-light border small d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-info-circle text-primary fs-6"></i>
+    <span>You currently have view-only access to Official Notifications. Your HOD must enable Department Admin publishing permission before you can upload new circulars.</span>
+</div>
+{% endif %}
+
+<!-- Filter & Search Bar -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="GET" action="{{ url_for('official_notifications.list_notifications') }}" class="row g-2 align-items-end" id="officialNotifFilterForm">
+            <input type="hidden" name="view" value="{{ view_mode }}">
+            <div class="col-md-3 col-lg-3">
+                <label for="notifSearchInput" class="form-label small mb-1">Search Subject or ID</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="notifSearchInput" name="search" class="form-control" value="{{ search }}" placeholder="e.g. NOT-2026 or Exam">
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="notifScopeSelect" class="form-label small mb-1">Scope</label>
+                <select id="notifScopeSelect" name="scope" class="form-select form-select-sm">
+                    <option value="">All Scopes</option>
+                    <option value="university" {% if scope_filter == 'university' %}selected{% endif %}>University-Wide</option>
+                    <option value="selected_departments" {% if scope_filter == 'selected_departments' %}selected{% endif %}>Selected Depts</option>
+                    <option value="department" {% if scope_filter == 'department' %}selected{% endif %}>Department</option>
+                </select>
+            </div>
+            {% if current_user.role == 'super_admin' %}
+            <div class="col-6 col-md-2">
+                <label for="notifDeptSelect" class="form-label small mb-1">Department</label>
+                <select id="notifDeptSelect" name="department_id" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                    <option value="{{ d._id }}" {% if department_filter == str(d._id) %}selected{% endif %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-6 col-md-2">
+                <label for="notifDateFrom" class="form-label small mb-1">From Date</label>
+                <input type="date" id="notifDateFrom" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="notifDateTo" class="form-label small mb-1">To Date</label>
+                <input type="date" id="notifDateTo" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+            </div>
+            <div class="col-md-auto d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary" id="filterSubmitBtn">
+                    <i class="bi bi-funnel me-1"></i>Filter
+                </button>
+                <a href="{{ url_for('official_notifications.list_notifications', view=view_mode) }}" class="btn btn-sm btn-outline-secondary" title="Clear Filters">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Results Table -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold">
+            {% if view_mode == 'archived' %}
+            <i class="bi bi-archive text-secondary me-2"></i>Archived Official Notifications
+            {% else %}
+            <i class="bi bi-file-earmark-check text-primary me-2"></i>Official Notifications Directory
+            {% endif %}
+        </span>
+        <span class="badge bg-light text-dark border">{{ pagination.total_count }} Document(s)</span>
+    </div>
+    <div class="card-body p-0">
+        {% if notifications and notifications | length > 0 %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Notification ID</th>
+                        <th>Subject</th>
+                        <th>Scope</th>
+                        <th>Department(s)</th>
+                        <th>Uploaded By</th>
+                        <th>Upload Date</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for n in notifications %}
+                    <tr>
+                        <td class="ps-3 fw-bold font-monospace text-primary">
+                            <a href="{{ url_for('official_notifications.view', notification_id=n.notification_id) }}" class="text-decoration-none">
+                                {{ n.notification_id }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('official_notifications.view', notification_id=n.notification_id) }}" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="max-width: 280px;" title="{{ n.subject }}">
+                                {{ n.subject }}
+                            </a>
+                            {% if n.pdf_file %}
+                            <span class="text-muted" style="font-size: 0.72rem;">
+                                <i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ n.pdf_file.original_name }} ({{ (n.pdf_file.file_size / 1024) | round(1) }} KB)
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if n.scope == 'university' %}
+                            <span class="badge bg-primary">University</span>
+                            {% elif n.scope == 'selected_departments' %}
+                            <span class="badge bg-info text-dark">Selected Depts</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Department</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-secondary" style="max-width: 200px;">
+                            {% if n.scope == 'university' %}
+                            All University Departments
+                            {% elif n.target_department_names %}
+                            {{ n.target_department_names | join(', ') }}
+                            {% else %}
+                            {{ n.department_name or 'N/A' }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="small fw-semibold text-dark">{{ n.uploaded_by_name }}</div>
+                            <div class="text-muted text-capitalize" style="font-size: 0.72rem;">{{ (n.publisher_role or '').replace('_', ' ') }}</div>
+                        </td>
+                        <td class="small text-muted">
+                            {{ n.upload_date.strftime('%d-%b-%Y %I:%M %p') if n.upload_date else 'N/A' }}
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('official_notifications.view', notification_id=n.notification_id) }}" class="btn btn-outline-primary" title="View PDF">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ url_for('official_notifications.view', notification_id=n.notification_id, print='1') }}" class="btn btn-outline-secondary" title="Print PDF">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                <a href="{{ url_for('official_notifications.download', notification_id=n.notification_id) }}" class="btn btn-outline-success" title="Download PDF">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                {% if manage_map.get(n.notification_id) %}
+                                <a href="{{ url_for('official_notifications.edit', notification_id=n.notification_id) }}" class="btn btn-outline-dark" title="Edit Metadata">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('official_notifications.toggle_archive', notification_id=n.notification_id) }}" class="d-inline confirm-action" data-confirm-message="{{ 'Restore this Official Notification to Published?' if n.status == 'archived' else 'Archive this Official Notification?' }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="target_status" value="{{ 'published' if n.status == 'archived' else 'archived' }}">
+                                    <button type="submit" class="btn {% if n.status == 'archived' %}btn-outline-info{% else %}btn-outline-warning{% endif %} rounded-start-0" title="{{ 'Restore' if n.status == 'archived' else 'Archive' }}">
+                                        <i class="bi {% if n.status == 'archived' %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %}"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-file-earmark-pdf fs-1 d-block mb-2 opacity-50"></i>
+            <h6 class="fw-bold text-dark">No Official Notifications Found</h6>
+            <p class="small mb-3">
+                {% if search or scope_filter or department_filter or date_from or date_to %}
+                No documents matched your current search or filter criteria.
+                {% else %}
+                There are currently no official notifications published for your scope.
+                {% endif %}
+            </p>
+            {% if can_create and view_mode != 'archived' %}
+            <a href="{{ url_for('official_notifications.create') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Publish First Official Notification
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% if pagination and pagination.total_count > 0 %}
+    {% include "_pagination.html" %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("officialNotifFilterForm");
+    const btn = document.getElementById("filterSubmitBtn");
+    if (form && btn) {
+        form.addEventListener("submit", function() {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Filtering...';
+        });
+    }
+});
+</script>
+{% endblock %}

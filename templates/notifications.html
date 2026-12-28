@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - University Portal{% endblock %}
+
+{% block breadcrumb %}System &bull; Notifications{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-bell-fill text-primary me-2"></i>Notifications</h4>
+                <p class="text-muted small mb-0">Application file tracking alerts and Official News announcements</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Category Filter -->
+                <div class="btn-group btn-group-sm" role="group" aria-label="Category filter">
+                    <a href="{{ url_for('applications.notifications_page', filter=filter_type, category='all', page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-dark {% if category_filter == 'all' or not category_filter %}active{% endif %}">All Types</a>
+                    <a href="{{ url_for('applications.notifications_page', filter=filter_type, category='application', page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-dark {% if category_filter == 'application' %}active{% endif %}">Applications</a>
+                    <a href="{{ url_for('applications.notifications_page', filter=filter_type, category='news', page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-dark {% if category_filter == 'news' %}active{% endif %}">Official News</a>
+                </div>
+
+                <!-- Read/Unread Filter -->
+                <div class="btn-group btn-group-sm" role="group" aria-label="Read status filter">
+                    <a href="{{ url_for('applications.notifications_page', filter='all', category=category_filter, page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-secondary {% if filter_type == 'all' or not filter_type %}active{% endif %}">
+                        All
+                    </a>
+                    <a href="{{ url_for('applications.notifications_page', filter='unread', category=category_filter, page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-secondary {% if filter_type == 'unread' %}active{% endif %}">
+                        Unread <span class="badge bg-danger ms-1" id="pageUnreadCountBadge">{{ unread_count }}</span>
+                    </a>
+                    <a href="{{ url_for('applications.notifications_page', filter='read', category=category_filter, page_size=pagination.page_size if pagination else 10) }}"
+                       class="btn btn-outline-secondary {% if filter_type == 'read' %}active{% endif %}">
+                        Read
+                    </a>
+                </div>
+
+                <button type="button" class="btn btn-sm btn-outline-primary" id="markAllReadBtn">
+                    <i class="bi bi-check2-all me-1"></i> Mark All as Read
+                </button>
+            </div>
+        </div>
+
+        <div id="notifErrorAlert" class="alert alert-danger d-none small py-2 mb-3"></div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                {% if notifications and notifications | length > 0 %}
+                <div class="list-group list-group-flush" id="notificationList">
+                    {% for n in notifications %}
+                    <div class="list-group-item p-3 d-flex align-items-start justify-content-between gap-3 {% if not n.is_read %}bg-light bg-opacity-75 border-start border-4 border-primary{% endif %}" id="notif-{{ n._id }}">
+                        <div class="d-flex gap-3 align-items-start flex-grow-1">
+                            <div class="rounded-circle p-2 {% if not n.is_read %}bg-primary text-white{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %} mt-1" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">
+                                {% if n.category == 'news' %}
+                                <i class="bi bi-megaphone fs-6"></i>
+                                {% else %}
+                                <i class="bi bi-folder2-open fs-6"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <h6 class="mb-0 fw-semibold text-dark">{{ n.title }}</h6>
+                                    {% if n.category == 'news' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.65rem;">Official News</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.65rem;">Application</span>
+                                    {% endif %}
+                                    {% if not n.is_read %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.65rem;">Unread</span>
+                                    {% endif %}
+                                </div>
+                                <p class="text-secondary small mb-2">{{ n.message }}</p>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="text-muted" style="font-size: 0.75rem;">
+                                        <i class="bi bi-clock me-1"></i>{{ n.created_at.strftime('%d-%b-%Y %I:%M %p') if n.created_at else '' }}
+                                    </span>
+                                    {% if n.link and n.link != '#' %}
+                                    <a href="{{ url_for('applications.open_notification', notif_id=n._id) }}" class="small text-decoration-none fw-semibold">
+                                        Open Target <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            {% if not n.is_read %}
+                            <button type="button" class="btn btn-sm btn-outline-primary mark-single-read py-0 px-2" data-id="{{ encrypt_url_id(n._id, 'notif') }}" title="Mark as read">
+                                <i class="bi bi-check2"></i> Read
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary mark-single-unread py-0 px-2" data-id="{{ encrypt_url_id(n._id, 'notif') }}" title="Mark as unread">
+                                <i class="bi bi-envelope"></i> Unread
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash text-muted" style="font-size: 3rem;"></i>
+                    <h6 class="fw-bold mt-3 text-secondary">No Notifications</h6>
+                    <p class="text-muted small mb-0">No notifications found matching the active filter criteria.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% include "_pagination.html" %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+    const errBox = document.getElementById("notifErrorAlert");
+
+    function syncUnreadCounts(unreadCount) {
+        const navBadge = document.getElementById("notifBadge");
+        const pageBadge = document.getElementById("pageUnreadCountBadge");
+        if (typeof unreadCount === "number") {
+            if (navBadge) {
+                navBadge.innerText = unreadCount;
+                if (unreadCount > 0) navBadge.classList.remove("d-none");
+                else navBadge.classList.add("d-none");
+            }
+            if (pageBadge) pageBadge.innerText = unreadCount;
+        }
+    }
+
+    function showErr(msg) {
+        if (errBox) {
+            errBox.textContent = msg;
+            errBox.classList.remove("d-none");
+        }
+    }
+
+    const markAllBtn = document.getElementById("markAllReadBtn");
+    if (markAllBtn) {
+        markAllBtn.addEventListener("click", function() {
+            const url = "/applications/api/notifications/read-all?category={{ category_filter or 'all' }}";
+            fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": csrfToken
+                }
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    syncUnreadCounts(data.unread_count);
+                    location.reload();
+                } else {
+                    showErr("Could not mark notifications as read.");
+                }
+            }).catch(() => showErr("Network error while updating notifications."));
+        });
+    }
+
+    document.querySelectorAll(".mark-single-read").forEach(btn => {
+        btn.addEventListener("click", function() {
+            const notifId = this.getAttribute("data-id");
+            fetch(`/applications/api/notifications/read/${notifId}`, {
+                method: "POST",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": csrfToken
+                }
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    syncUnreadCounts(data.unread_count);
+                    location.reload();
+                } else {
+                    showErr("Permission denied or notification not found.");
+                }
+            }).catch(() => showErr("Failed to update notification status."));
+        });
+    });
+
+    document.querySelectorAll(".mark-single-unread").forEach(btn => {
+        btn.addEventListener("click", function() {
+            const notifId = this.getAttribute("data-id");
+            fetch(`/applications/api/notifications/unread/${notifId}`, {
+                method: "POST",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": csrfToken
+                }
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    syncUnreadCounts(data.unread_count);
+                    location.reload();
+                } else {
+                    showErr("Permission denied or notification not found.");
+                }
+            }).catch(() => showErr("Failed to update notification status."));
+        });
+    });
+});
+</script>
+{% endblock %}

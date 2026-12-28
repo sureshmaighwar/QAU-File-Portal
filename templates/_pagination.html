@@ -1,0 +1,77 @@
+{% if pagination is defined and pagination %}
+<div class="card-footer bg-white border-top py-3 px-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <!-- Records Range Summary -->
+        <div class="small text-muted">
+            {% if pagination.total_count > 0 %}
+                Showing <span class="fw-semibold text-dark">{{ pagination.start_index }}&ndash;{{ pagination.end_index }}</span>
+                of <span class="fw-semibold text-dark">{{ pagination.total_count }}</span> record(s)
+                &bull; Page <span class="fw-semibold text-dark">{{ pagination.page }}</span> of <span class="fw-semibold text-dark">{{ pagination.total_pages }}</span>
+            {% else %}
+                Showing <span class="fw-semibold text-dark">0</span> records
+            {% endif %}
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <!-- Page Size Selector (resets to page 1 cleanly) -->
+            <div class="d-flex align-items-center gap-2">
+                <label for="pageSizeSelect" class="small text-muted mb-0 text-nowrap">Rows:</label>
+                <select id="pageSizeSelect" class="form-select form-select-sm" style="width: auto;" onchange="window.location.href=this.value;">
+                    {% for sz in pagination.allowed_sizes %}
+                    <option value="{{ url_for_page(1, page_size=sz) }}" {% if pagination.page_size == sz %}selected{% endif %}>{{ sz }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Page Navigation Controls -->
+            {% if pagination.total_pages > 1 %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for_page(1) }}" title="First Page" aria-label="First">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for_page(pagination.prev_page) }}" title="Previous Page" aria-label="Previous">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    {% if pagination.page_numbers[0] > 1 %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for_page(1) }}">1</a></li>
+                    {% if pagination.page_numbers[0] > 2 %}
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                    {% endif %}
+                    {% endif %}
+
+                    {% for p in pagination.page_numbers %}
+                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for_page(p) }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+
+                    {% if pagination.page_numbers[-1] < pagination.total_pages %}
+                    {% if pagination.page_numbers[-1] < pagination.total_pages - 1 %}
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                    {% endif %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for_page(pagination.total_pages) }}">{{ pagination.total_pages }}</a></li>
+                    {% endif %}
+
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for_page(pagination.next_page) }}" title="Next Page" aria-label="Next">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for_page(pagination.total_pages) }}" title="Last Page" aria-label="Last">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}

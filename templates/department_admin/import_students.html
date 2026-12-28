@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Import Students (CSV) - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}
+{{ department.code }} &bull; Bulk Student CSV Import
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">Import Students (CSV) &bull; {{ department.name }}</h4>
+        <p class="text-muted small mb-0">Upload a CSV file to enroll students and auto-generate login accounts for your department</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('department_admin.download_sample_csv') }}" class="btn btn-outline-primary">
+            <i class="bi bi-download me-1"></i> Download Sample CSV
+        </a>
+        <a href="{{ url_for('department_admin.members', category='Student') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-people me-1"></i> View Students
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Upload Card -->
+    <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>Select CSV File</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-secondary py-2 mb-3 small d-flex align-items-center">
+                    <i class="bi bi-shield-lock text-primary me-2 fs-6"></i>
+                    <span>Target Department: <strong>{{ department.name }} ({{ department.code }})</strong> &bull; Locked.</span>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-4">
+                        <label for="csv_file" class="form-label">Choose CSV File <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="csv_file" name="csv_file" accept=".csv" required>
+                        <div class="form-text">Accepted format: .csv (Max size: 5MB).</div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary py-2 fw-semibold">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Validate &amp; Import Records
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guidelines Card -->
+    <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-info-circle text-info me-2"></i>File Guidelines</span>
+            </div>
+            <div class="card-body p-4">
+                <p class="small text-muted mb-2">The first line of your CSV must match these column names:</p>
+                <div class="bg-light p-2 rounded border font-monospace small mb-3">
+                    student_name,registration_number,email,phone,program,semester
+                </div>
+
+                <div class="small text-muted mb-3">
+                    <strong>Sample Content:</strong>
+                    <div class="bg-light p-2 rounded border font-monospace mt-1" style="font-size: 0.78rem;">
+                        Ali Ahmed,BSCS-001,ali@example.com,03001234567,BSCS,3<br>
+                        Ahmed Khan,BSCS-002,ahmed@example.com,03001234568,BSCS,2
+                    </div>
+                </div>
+
+                <ul class="text-muted small ps-3 mb-0">
+                    <li>Only students for <strong>{{ department.name }}</strong> will be imported.</li>
+                    <li>Duplicate registrations and emails are rejected and logged.</li>
+                    <li>Each student receives an account with a temporary password and must update it on first login.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Summary Section -->
+{% if result %}
+<div class="card mb-4 border-primary">
+    <div class="card-header bg-primary bg-opacity-10 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold text-primary fs-5">
+            <i class="bi bi-bar-chart-fill me-2"></i>Import Summary: {{ department.name }}
+        </span>
+        <div class="d-flex gap-2">
+            {% if result.credentials %}
+            <a href="{{ url_for('department_admin.download_import_credentials') }}" class="btn btn-sm btn-success">
+                <i class="bi bi-file-earmark-lock me-1"></i> Download Student Credentials (CSV)
+            </a>
+            {% endif %}
+            {% if result.failed_rows %}
+            <a href="{{ url_for('department_admin.download_import_errors') }}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-download me-1"></i> Download Error Report
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body p-4">
+        <!-- Counters -->
+        <div class="row g-3 text-center mb-4">
+            <div class="col-6 col-md">
+                <div class="p-3 border rounded bg-light">
+                    <div class="text-muted small text-uppercase fw-semibold">Total Rows</div>
+                    <div class="fs-3 fw-bold text-dark">{{ result.total_rows }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="p-3 border rounded bg-success bg-opacity-10">
+                    <div class="text-success small text-uppercase fw-semibold">Imported</div>
+                    <div class="fs-3 fw-bold text-success">{{ result.imported_count }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="p-3 border rounded bg-danger bg-opacity-10">
+                    <div class="text-danger small text-uppercase fw-semibold">Failed Rows</div>
+                    <div class="fs-3 fw-bold text-danger">{{ result.failed_count }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md">
+                <div class="p-3 border rounded bg-warning bg-opacity-10">
+                    <div class="text-dark small text-uppercase fw-semibold">Duplicates</div>
+                    <div class="fs-3 fw-bold text-dark">{{ result.duplicate_count }}</div>
+                </div>
+            </div>
+            <div class="col-12 col-md">
+                <div class="p-3 border rounded bg-secondary bg-opacity-10">
+                    <div class="text-secondary small text-uppercase fw-semibold">Invalid Rows</div>
+                    <div class="fs-3 fw-bold text-dark">{{ result.invalid_count }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Failed Rows Table -->
+        {% if result.failed_rows %}
+        <h6 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-1"></i>Failed Rows Breakdown ({{ result.failed_rows | length }})</h6>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 100px;">CSV Row #</th>
+                        <th style="width: 180px;">Registration #</th>
+                        <th>Reason for Failure</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fail in result.failed_rows %}
+                    <tr>
+                        <td class="text-center fw-semibold text-danger">Line {{ fail.row_number }}</td>
+                        <td><code>{{ fail.registration_number }}</code></td>
+                        <td class="text-danger">{{ fail.reason }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-success mb-0">
+            <i class="bi bi-check-circle-fill me-2"></i> All student records were validated and imported successfully without errors!
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

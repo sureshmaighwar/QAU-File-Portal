@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ member.full_name }} - Member Profile{% endblock %}
+{% block breadcrumb %}Directory &bull; Member Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-person-badge text-primary me-2"></i>Member Profile</h4>
+                <p class="text-muted small mb-0">{{ member.member_category or 'University Member' }} &bull; {{ department.name if department else member.get('department_name', 'University') }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </a>
+                {% if current_user.role == 'department_admin' and department and str(department._id) == str(current_user.department_id) %}
+                <a href="{{ url_for('department_admin.edit_member', user_id=member._id) }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-pencil me-1"></i>Edit Member
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                        {{ (member.full_name or 'U')[:1] | upper }}
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-1 text-dark">{{ member.full_name }}</h5>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ member.designation or 'Member' }}</span>
+                            <span class="badge bg-light text-dark border text-capitalize">{{ (member.role or '').replace('_', ' ') }}</span>
+                            {% if member.is_active %}
+                            <span class="badge-active">Active</span>
+                            {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-borderless mb-0">
+                        <tbody>
+                            <tr>
+                                <th class="text-muted fw-semibold" style="width: 34%;">Department:</th>
+                                <td class="fw-semibold">{{ department.name if department else member.get('department_name', 'N/A') }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Member Category:</th>
+                                <td>{{ member.member_category or 'N/A' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-semibold">Email:</th>
+                                <td>{{ member.email or 'N/A' }}</td>
+                            </tr>
+                            {% if show_phone %}
+                            <tr>
+                                <th class="text-muted fw-semibold">Phone:</th>
+                                <td>{{ member.phone or 'N/A' }}</td>
+                            </tr>
+                            {% endif %}
+
+                            {% if linked_record %}
+                                {% if member.member_category == 'Student' or member.role == 'student' %}
+                                <tr>
+                                    <th class="text-muted fw-semibold">Registration Number:</th>
+                                    <td class="font-monospace fw-bold text-primary">{{ linked_record.registration_number or 'N/A' }}</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">Degree Program:</th>
+                                    <td>{{ linked_record.program or linked_record.degree_program or 'N/A' }}</td>
+                                </tr>
+                                <tr>
+                                    <th class="text-muted fw-semibold">Academic Session:</th>
+                                    <td>{{ linked_record.academic_semester or linked_record.batch or 'N/A' }}</td>
+                                </tr>
+                                {% elif member.member_category == 'Academic Staff' %}
+                                <tr>
+                                    <th class="text-muted fw-semibold">Faculty ID:</th>
+                                    <td class="font-monospace fw-bold text-primary">{{ linked_record.faculty_id or 'N/A' }}</td>
+                                </tr>
+                                {% if linked_record.qualification %}
+                                <tr>
+                                    <th class="text-muted fw-semibold">Qualification:</th>
+                                    <td>{{ linked_record.qualification }}</td>
+                                </tr>
+                                {% endif %}
+                                {% elif member.member_category == 'Administrative Staff' %}
+                                <tr>
+                                    <th class="text-muted fw-semibold">Employee ID:</th>
+                                    <td class="font-monospace fw-bold text-primary">{{ linked_record.employee_id or 'N/A' }}</td>
+                                </tr>
+                                {% endif %}
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

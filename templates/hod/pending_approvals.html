@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Approvals - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}HOD Portal &bull; {{ department.name }} &bull; Pending Approvals{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="bi bi-clock-history text-danger me-2"></i>Applications Pending HOD Decision</h4>
+        <p class="text-muted small mb-0">Review, approve, reject, or return submitted files requiring official authorization</p>
+    </div>
+    <span class="badge bg-danger fs-6 px-3 py-2">{{ approvals | length }} Awaiting Decision</span>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <span class="fw-bold text-dark">Applications Requiring Executive Action</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-muted">
+                    <th>Application ID</th>
+                    <th>Submitted Date</th>
+                    <th>Subject</th>
+                    <th>Applicant</th>
+                    <th>Origin &rarr; Target</th>
+                    <th>Current Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in approvals %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('applications.view', app_id=item.application_id) }}" class="fw-bold text-primary font-monospace text-decoration-none">
+                            {{ item.application_id }}
+                        </a>
+                    </td>
+                    <td class="small text-muted">{{ item.created_at.strftime('%d-%b-%Y') if item.created_at else 'N/A' }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ item.subject }}</div>
+                        <div class="small text-muted text-truncate" style="max-width: 250px;">{{ item.body }}</div>
+                    </td>
+                    <td>
+                        <div class="small fw-semibold">{{ item.sender_name }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">{{ item.sender_role | title }} ({{ item.sender_identifier or item.sender_email }})</div>
+                    </td>
+                    <td class="small">
+                        <span>{{ item.origin_department_name }}</span>
+                        {% if item.origin_department_name != item.destination_department_name %}
+                        <i class="bi bi-arrow-right text-muted mx-1"></i>
+                        <span class="text-primary">{{ item.destination_department_name }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bi bi-exclamation-circle me-1"></i>Awaiting HOD
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('applications.view', app_id=item.application_id) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-pen me-1"></i> Review & Decide
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-check2-circle text-success fs-1 d-block mb-2"></i>
+                        <p class="mb-0 fw-semibold text-dark">No Pending Approvals</p>
+                        <small class="text-muted">All departmental applications have been reviewed and acted upon.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Department Members (View) - Super Admin{% endblock %}
+
+{% block breadcrumb %}Super Admin &bull; Department Members (Read-Only View){% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">University Department Members</h4>
+        <p class="text-muted small mb-0">Overview of all registered department members across Academic Staff, Administrative Staff, and Students</p>
+    </div>
+    <div>
+        <span class="badge bg-secondary bg-opacity-10 text-dark border px-3 py-2">
+            <i class="bi bi-eye me-1"></i> Read-Only Super Admin Scope
+        </span>
+    </div>
+</div>
+
+<!-- Filters Card -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('super_admin.members') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by name, username, designation..." value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="department" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                        <option value="{{ d._id }}" {% if dept_filter == d._id|string %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    <option value="Academic Staff" {% if category_filter == 'Academic Staff' %}selected{% endif %}>Academic Staff</option>
+                    <option value="Administrative Staff" {% if category_filter == 'Administrative Staff' %}selected{% endif %}>Administrative Staff</option>
+                    <option value="Student" {% if category_filter == 'Student' %}selected{% endif %}>Student</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-filter"></i> Filter
+                </button>
+                <a href="{{ url_for('super_admin.members') }}" class="btn btn-outline-secondary btn-sm" title="Clear">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Members Table -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-people text-primary me-2"></i>Members List ({{ members|length }})</span>
+        <span class="badge bg-light text-muted border">Managed by HOD</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Member Name</th>
+                    <th>Username</th>
+                    <th>Department</th>
+                    <th>Category</th>
+                    <th>Designation</th>
+                    <th>System Role</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in members %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ m.full_name }}</div>
+                    </td>
+                    <td><code>{{ m.username }}</code></td>
+                    <td><span class="badge bg-light text-dark border">{{ m.department_name }}</span></td>
+                    <td>
+                        {% if m.member_category == 'Academic Staff' %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Academic Staff</span>
+                        {% elif m.member_category == 'Administrative Staff' %}
+                            <span class="badge bg-secondary bg-opacity-10 text-dark border">Administrative Staff</span>
+                        {% elif m.member_category == 'Student' %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Student</span>
+                        {% else %}
+                            <span class="badge bg-light text-muted border">{{ m.member_category or 'N/A' }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold text-primary">{{ m.designation or 'N/A' }}</td>
+                    <td>
+                        <span class="badge bg-dark text-capitalize">{{ m.role }}</span>
+                    </td>
+                    <td><small class="text-muted">{{ m.email }}</small></td>
+                    <td><small class="text-muted">{{ m.phone }}</small></td>
+                    <td>
+                        {% if m.is_active %}
+                            <span class="badge-active">Active</span>
+                        {% else %}
+                            <span class="badge-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">No department members matching criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}
+

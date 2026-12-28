@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ notif.notification_id }} - {{ notif.subject }}{% endblock %}
+{% block breadcrumb %}Official Notifications &bull; {{ notif.notification_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="badge bg-primary font-monospace">{{ notif.notification_id }}</span>
+            {% if notif.scope == 'university' %}
+            <span class="badge bg-dark">University-Wide</span>
+            {% elif notif.scope == 'selected_departments' %}
+            <span class="badge bg-info text-dark">Selected Departments</span>
+            {% else %}
+            <span class="badge bg-secondary">Department Notification</span>
+            {% endif %}
+            {% if notif.status == 'archived' %}
+            <span class="badge bg-warning text-dark">Archived</span>
+            {% endif %}
+        </div>
+        <h4 class="fw-bold mb-1 text-dark">{{ notif.subject }}</h4>
+        <p class="text-muted small mb-0">
+            Uploaded by <strong>{{ notif.uploaded_by_name }}</strong>
+            ({{ (notif.publisher_role or '').replace('_', ' ') | title }})
+            &bull; {{ notif.upload_date.strftime('%d %b %Y, %I:%M %p') if notif.upload_date else 'N/A' }}
+            {% if notif.scope != 'university' and notif.target_department_names %}
+            &bull; Scope: <strong>{{ notif.target_department_names | join(', ') }}</strong>
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('official_notifications.list_notifications') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="printOfficialPdfBtn">
+            <i class="bi bi-printer me-1"></i>Print PDF
+        </button>
+        <a href="{{ url_for('official_notifications.download', notification_id=notif.notification_id) }}" class="btn btn-sm btn-success">
+            <i class="bi bi-download me-1"></i>Download PDF
+        </a>
+        <a href="{{ url_for('official_notifications.view_pdf_inline', notification_id=notif.notification_id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open Raw PDF
+        </a>
+        {% if can_manage %}
+        <a href="{{ url_for('official_notifications.edit', notification_id=notif.notification_id) }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+        <form method="POST" action="{{ url_for('official_notifications.toggle_archive', notification_id=notif.notification_id) }}" class="d-inline confirm-action" data-confirm-message="{{ 'Restore this notification to active directory?' if notif.status == 'archived' else 'Archive this Official Notification?' }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="target_status" value="{{ 'published' if notif.status == 'archived' else 'archived' }}">
+            <button type="submit" class="btn btn-sm {% if notif.status == 'archived' %}btn-info text-dark{% else %}btn-warning text-dark{% endif %}">
+                <i class="bi {% if notif.status == 'archived' %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+                {{ 'Restore' if notif.status == 'archived' else 'Archive' }}
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Embedded Original PDF Viewer -->
+<div class="card shadow-sm overflow-hidden">
+    <div class="card-header bg-white py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small fw-semibold text-dark">
+            <i class="bi bi-file-earmark-pdf text-danger me-1"></i>
+            Original Document: {{ notif.pdf_file.original_name if notif.pdf_file else notif.notification_id ~ '.pdf' }}
+            {% if notif.pdf_file and notif.pdf_file.file_size %}
+            <span class="text-muted">({{ (notif.pdf_file.file_size / 1024) | round(1) }} KB)</span>
+            {% endif %}
+        </span>
+        <span class="text-muted" style="font-size: 0.75rem;">Preserves official stamps, signatures &amp; university letterhead</span>
+    </div>
+    <div class="card-body p-0 bg-dark bg-opacity-10">
+        {% set inline_pdf_url = url_for('official_notifications.view_pdf_inline', notification_id=notif.notification_id) %}
+        <div class="pdf-viewer-container">
+            <object data="{{ inline_pdf_url }}#toolbar=1&navpanes=0" type="application/pdf" class="pdf-embed-frame" id="officialPdfObject">
+                <iframe src="{{ inline_pdf_url }}#toolbar=1" class="pdf-embed-frame" id="officialPdfFrame" title="Official Notification PDF Document"></iframe>
+                <div class="p-4 text-center bg-white">
+                    <i class="bi bi-file-earmark-pdf fs-1 text-danger d-block mb-2"></i>
+                    <h6 class="fw-bold">Inline PDF Preview Unavailable on This Browser</h6>
+                    <p class="text-muted small mb-3">Your browser or mobile PDF viewer cannot render embedded PDFs inline. Open or download the original PDF below.</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{{ inline_pdf_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>Open Original PDF
+                        </a>
+                        <a href="{{ url_for('official_notifications.download', notification_id=notif.notification_id) }}" class="btn btn-sm btn-success">
+                            <i class="bi bi-download me-1"></i>Download PDF
+                        </a>
+                    </div>
+                </div>
+            </object>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const printBtn = document.getElementById("printOfficialPdfBtn");
+    const rawPdfUrl = "{{ url_for('official_notifications.view_pdf_inline', notification_id=notif.notification_id) }}";
+
+    function printOriginalPdf() {
+        // Print directly from a dedicated same-origin iframe loading the authentic PDF file
+        const win = window.open(rawPdfUrl, "_blank", "noopener");
+        if (win) {
+            win.addEventListener("load", function() {
+                try { win.focus(); win.print(); } catch (e) {}
+            });
+            // Fallback in case load fires immediately for PDF plugins
+            setTimeout(function() {
+                try { win.focus(); win.print(); } catch (e) {}
+            }, 900);
+        } else {
+            const frame = document.getElementById("officialPdfFrame");
+            if (frame && frame.contentWindow) {
+                try { frame.contentWindow.focus(); frame.contentWindow.print(); return; } catch (e) {}
+            }
+            window.location.href = "{{ url_for('official_notifications.download', notification_id=notif.notification_id) }}";
+        }
+    }
+
+    if (printBtn) {
+        printBtn.addEventListener("click", printOriginalPdf);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("print") === "1") {
+        setTimeout(printOriginalPdf, 400);
+    }
+});
+</script>
+{% endblock %}

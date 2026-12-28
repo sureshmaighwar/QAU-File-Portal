@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Student{% endblock %}
+
+{% block breadcrumb %}Student &bull; Profile Overview{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-person-circle text-primary me-2"></i>Student Profile Details
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold fs-3" style="width: 64px; height: 64px;">
+                        {{ student.full_name[:1] | upper }}
+                    </div>
+                    <div>
+                        <h5 class="mb-1 fw-bold">{{ student.full_name }}</h5>
+                        <p class="text-muted small mb-0">{{ student.registration_number }} &bull; {{ student.program }} &bull; {{ student.academic_semester or ('Semester ' ~ student.semester) }} &bull; Department of {{ department.name if department else 'N/A' }}</p>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Registration / Roll #</label>
+                        <div class="fw-semibold"><span class="badge bg-light text-dark border fs-6">{{ student.registration_number }}</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Portal Username</label>
+                        <div class="fw-semibold"><code>@{{ current_user.username }}</code></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Degree Program</label>
+                        <div class="fw-semibold">{{ student.program }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Academic Semester / Session</label>
+                        <div class="fw-semibold text-primary"><i class="bi bi-calendar-event me-1"></i>{{ student.academic_semester or ('Semester ' ~ student.semester) }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Student Email</label>
+                        <div class="fw-semibold">{{ student.email }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Department</label>
+                        <div class="fw-semibold">{{ department.name if department else 'N/A' }} ({{ department.code if department else '' }})</div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Update Contact Phone Form -->
+                <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-telephone text-primary me-2"></i>Update Contact Phone</h6>
+                <form method="POST" action="{{ url_for('student.profile') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="phone" name="phone" value="{{ student.phone }}" required>
+                        <div class="form-text">e.g. 03001234567 or +923001234567.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

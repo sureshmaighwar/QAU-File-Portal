@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Assigned Tasks - File Tracking System{% endblock %}
+
+{% block breadcrumb %}Applications &bull; Assigned Tasks{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="bi bi-list-task text-primary me-2"></i>My Assigned Tasks & Reviews</h4>
+        <p class="text-muted small mb-0">Applications delegated to you by Department Administration for technical review or processing</p>
+    </div>
+    <span class="badge bg-primary fs-6 px-3 py-2">{{ applications | length }} Task(s) Assigned</span>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-muted">
+                    <th>Application ID</th>
+                    <th>Assigned Date</th>
+                    <th>Subject</th>
+                    <th>Applicant</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in applications %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('applications.view', app_id=item.application_id) }}" class="fw-bold text-primary font-monospace text-decoration-none">
+                            {{ item.application_id }}
+                        </a>
+                    </td>
+                    <td class="small text-muted">{{ item.current_assigned_at.strftime('%d-%b-%Y') if item.current_assigned_at else 'N/A' }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ item.subject }}</div>
+                    </td>
+                    <td>
+                        <div class="small fw-semibold">{{ item.sender_name }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">{{ item.sender_role | title }}</div>
+                    </td>
+                    <td class="small">{{ item.current_department_name }}</td>
+                    <td>
+                        {% if item.status == 'under_processing' %}
+                        <span class="badge bg-warning text-dark">Under Processing</span>
+                        {% elif item.status == 'pending_hod_approval' %}
+                        <span class="badge bg-info text-dark">Pending HOD</span>
+                        {% elif item.status == 'approved' %}
+                        <span class="badge bg-success">Approved</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ item.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('applications.view', app_id=item.application_id) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-pencil-square me-1"></i> Review & Process
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-check2-circle fs-1 text-success d-block mb-2"></i>
+                        <p class="mb-0 fw-semibold text-dark">No Pending Tasks Assigned</p>
+                        <small class="text-muted">You do not have any applications delegated to you for processing at this time.</small>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}{{ news.title }} - Official News{% endblock %}
+
+{% block breadcrumb %}Official News &bull; {{ news.news_id }}{% endblock %}
+
+{% block content %}
+{% if news.status == 'rejected' and news.rejection_reason %}
+<div class="alert alert-danger d-flex align-items-center mb-4 shadow-sm">
+    <i class="bi bi-x-octagon-fill fs-3 me-3"></i>
+    <div>
+        <strong>Submission Rejected</strong>
+        <div class="small mt-1">Reason: <span class="fw-semibold">"{{ news.rejection_reason }}"</span></div>
+    </div>
+</div>
+{% elif news.status == 'changes_requested' and news.revision_instructions %}
+<div class="alert alert-warning d-flex align-items-center mb-4 shadow-sm">
+    <i class="bi bi-exclamation-triangle-fill fs-3 me-3"></i>
+    <div>
+        <strong>Changes Requested by HOD</strong>
+        <div class="small mt-1">Instructions: <span class="fw-semibold">"{{ news.revision_instructions }}"</span></div>
+    </div>
+</div>
+{% elif news.status == 'pending_approval' %}
+<div class="alert alert-info d-flex align-items-center mb-4 shadow-sm">
+    <i class="bi bi-hourglass-split fs-3 me-3"></i>
+    <div>
+        <strong>Pending HOD Approval</strong>
+        <div class="small mt-1">This submission is awaiting review by the department HOD before it becomes visible to the target audience.</div>
+    </div>
+</div>
+{% elif news.status == 'archived' or is_expired %}
+<div class="alert alert-secondary d-flex align-items-center mb-4 shadow-sm">
+    <i class="bi bi-archive-fill fs-3 me-3"></i>
+    <div>
+        <strong>{% if news.status == 'archived' %}Archived Announcement{% else %}Expired Announcement{% endif %}</strong>
+        <div class="small mt-1">This announcement is retained for historical reference in the archive.</div>
+    </div>
+</div>
+{% endif %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="font-monospace fw-bold text-primary">{{ news.news_id }}</span>
+            {% if news.is_pinned %}<span class="badge bg-primary"><i class="bi bi-pin-angle-fill me-1"></i>Pinned</span>{% endif %}
+            {% if news.priority == 'Urgent' %}
+            <span class="badge bg-danger">Urgent</span>
+            {% elif news.priority == 'Important' %}
+            <span class="badge bg-warning text-dark">Important</span>
+            {% endif %}
+            <span class="badge bg-light text-dark border">{{ news.category }}</span>
+            <span class="badge bg-dark text-white">{{ news.news_type | title }} News</span>
+            <span class="badge bg-secondary">{{ news.status.replace('_', ' ') | title }}</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">{{ news.title }}</h3>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('news.feed') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Feed
+        </a>
+        {% if can_edit %}
+        <a href="{{ url_for('news.edit', news_id=news.news_id) }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-pencil me-1"></i> Edit
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            {% if news.featured_image %}
+            <img src="{{ url_for('news.download_attachment', news_id=news.news_id, filename=news.featured_image.filename, inline='1') }}"
+                 alt="{{ news.title }}" class="card-img-top" style="max-height: 360px; object-fit: cover;">
+            {% endif %}
+            <div class="card-body p-4">
+                <div class="row g-3 p-3 bg-light rounded border mb-4 small">
+                    <div class="col-md-4">
+                        <div class="text-muted">Published By</div>
+                        <div class="fw-bold text-dark">{{ news.publisher_name }}</div>
+                        <div class="text-muted">{{ news.publisher_designation or news.publisher_role | title }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted">Origin / Scope</div>
+                        <div class="fw-bold text-dark">{{ news.department_name }}</div>
+                        <div class="text-primary">Target: {{ (news.target_department_names or [news.target_scope]) | join(', ') }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted">Target Audience</div>
+                        <div class="fw-bold text-dark">{{ (news.target_audiences or ['All']) | join(', ') }}</div>
+                        {% if news.target_designations %}
+                        <div class="text-muted">Designations: {{ news.target_designations | join(', ') }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if news.summary %}
+                <p class="lead fs-6 text-secondary fst-italic border-start border-3 border-primary ps-3 mb-4">{{ news.summary }}</p>
+                {% endif %}
+
+                <div class="news-description text-dark mb-4" style="line-height: 1.7; white-space: pre-line;">{{ news.description | safe }}</div>
+
+                <div class="pt-3 border-top">
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-paperclip text-primary me-1"></i>Attachments</h6>
+                    {% if news.attachments and news.attachments | length > 0 %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for att in news.attachments %}
+                        <a href="{{ url_for('news.download_attachment', news_id=news.news_id, filename=att.filename) }}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+                            <i class="bi bi-file-earmark-arrow-down text-primary"></i>
+                            <span>{{ att.original_name }} ({{ (att.file_size / 1024) | round(1) }} KB)</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-muted small fst-italic">No supporting attachments included.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Immutable News Approval & Edit History -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-clock-history text-secondary me-2"></i>Announcement Audit &amp; Approval History</span>
+            </div>
+            <div class="card-body">
+                {% for h in history %}
+                <div class="mb-3 pb-3 border-bottom">
+                    <div class="d-flex justify-content-between small">
+                        <div>
+                            <span class="fw-bold text-dark">{{ h.actor_name }}</span>
+                            <span class="badge bg-light text-dark border ms-1">{{ h.actor_role | title }}</span>
+                            <span class="badge bg-primary-subtle text-primary ms-1">{{ h.action.replace('_', ' ') | title }}</span>
+                        </div>
+                        <span class="text-muted font-monospace">{{ h.timestamp.strftime('%d-%b-%Y %I:%M %p') if h.timestamp else '' }}</span>
+                    </div>
+                    <div class="small text-secondary mt-1">{{ h.remarks }}</div>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">No history recorded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Sidebar -->
+    <div class="col-lg-4">
+        <!-- Faculty/Staff Draft Submission Button -->
+        {% if (news.publisher_id | string) == (current_user.id | string) and news.status in ['draft', 'changes_requested'] %}
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary bg-opacity-10 py-3">
+                <span class="fw-bold text-primary"><i class="bi bi-send me-2"></i>Submit for Approval</span>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Once submitted, your department HOD will review and approve this announcement for publication.</p>
+                <form method="POST" action="{{ url_for('news.submit', news_id=news.news_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+                        <i class="bi bi-send-check me-1"></i> Submit to HOD for Approval
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- HOD Review Panel -->
+        {% if can_review %}
+        <div class="card shadow-sm mb-4 border-danger">
+            <div class="card-header bg-danger bg-opacity-10 py-3">
+                <span class="fw-bold text-danger"><i class="bi bi-shield-check me-2"></i>HOD Approval Decision</span>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('news.review', news_id=news.news_id) }}" id="hodNewsReviewForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Decision <span class="text-danger">*</span></label>
+                        <select name="decision" id="hodReviewDecision" class="form-select form-select-sm" required>
+                            <option value="">-- Choose Decision --</option>
+                            <option value="approve" class="text-success fw-bold">Approve &amp; Publish</option>
+                            <option value="request_changes" class="text-warning fw-bold">Request Changes</option>
+                            <option value="reject" class="text-danger fw-bold">Reject Submission</option>
+                        </select>
+                    </div>
+
+                    <div id="adjustAudienceBox" class="mb-3 p-2 bg-light rounded border" style="display: none;">
+                        <div class="small fw-bold text-dark mb-2">Adjust Audience Before Approval (Optional)</div>
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Target Scope</label>
+                            <select name="target_scope" class="form-select form-select-sm">
+                                <option value="own_department" {% if news.target_scope == 'own_department' %}selected{% endif %}>Own Department Only</option>
+                                <option value="selected_departments" {% if news.target_scope == 'selected_departments' %}selected{% endif %}>Selected Departments</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Target Departments</label>
+                            {% set cur_depts = news.target_department_ids | map('string') | list %}
+                            {% for d in departments %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="target_department_ids" value="{{ d._id }}" id="rev_dept_{{ d._id }}"
+                                       {% if (d._id | string) in cur_depts %}checked{% endif %}>
+                                <label class="form-check-label small" for="rev_dept_{{ d._id }}">{{ d.name }} ({{ d.code }})</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">Target Audiences</label>
+                            {% for aud in audiences %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="target_audiences" value="{{ aud }}" id="rev_aud_{{ loop.index }}"
+                                       {% if aud in (news.target_audiences or []) %}checked{% endif %}>
+                                <label class="form-check-label small" for="rev_aud_{{ loop.index }}">{{ aud }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="reviewRemarks" class="form-label small fw-semibold" id="reviewRemarksLbl">Remarks / Instructions</label>
+                        <textarea name="remarks" id="reviewRemarks" rows="3" class="form-control form-control-sm" placeholder="Mandatory if rejecting or requesting changes..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-sm w-100 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Submit Review
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Management Controls (Super Admin, HOD, Dept Admin) -->
+        {% if can_manage_status %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold"><i class="bi bi-gear me-2 text-primary"></i>Publication Controls</span>
+            </div>
+            <div class="card-body d-grid gap-2">
+                <form method="POST" action="{{ url_for('news.pin', news_id=news.news_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                        <i class="bi bi-pin-angle me-1"></i> {% if news.is_pinned %}Unpin Announcement{% else %}Pin to Top{% endif %}
+                    </button>
+                </form>
+                {% if news.status != 'archived' %}
+                <form method="POST" action="{{ url_for('news.update_status', news_id=news.news_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="target_status" value="archived">
+                    <button type="submit" class="btn btn-sm btn-outline-dark w-100">
+                        <i class="bi bi-archive me-1"></i> Archive Announcement
+                    </button>
+                </form>
+                {% else %}
+                <form method="POST" action="{{ url_for('news.update_status', news_id=news.news_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="target_status" value="published">
+                    <button type="submit" class="btn btn-sm btn-outline-success w-100">
+                        <i class="bi bi-arrow-up-circle me-1"></i> Restore &amp; Publish
+                    </button>
+                </form>
+                {% endif %}
+                {% if news.status == 'published' %}
+                <form method="POST" action="{{ url_for('news.update_status', news_id=news.news_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="target_status" value="draft">
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark w-100">
+                        <i class="bi bi-eye-slash me-1"></i> Unpublish to Draft
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Metadata Summary -->
+        <div class="card shadow-sm">
+            <div class="card-body small text-muted">
+                <div class="d-flex justify-content-between mb-1"><span>Created:</span><span class="fw-semibold text-dark">{{ news.created_at.strftime('%d-%b-%Y %I:%M %p') if news.created_at else '' }}</span></div>
+                <div class="d-flex justify-content-between mb-1"><span>Published:</span><span class="fw-semibold text-dark">{{ news.publish_date.strftime('%d-%b-%Y %I:%M %p') if news.publish_date else 'N/A' }}</span></div>
+                <div class="d-flex justify-content-between mb-1"><span>Expires:</span><span class="fw-semibold text-dark">{{ news.expiry_date.strftime('%d-%b-%Y %I:%M %p') if news.expiry_date else 'No Expiry' }}</span></div>
+                {% if news.approved_by_name %}
+                <div class="d-flex justify-content-between"><span>Approved By:</span><span class="fw-semibold text-success">{{ news.approved_by_name }}</span></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const revSelect = document.getElementById("hodReviewDecision");
+    const adjBox = document.getElementById("adjustAudienceBox");
+    const remInput = document.getElementById("reviewRemarks");
+    const remLbl = document.getElementById("reviewRemarksLbl");
+    if (revSelect) {
+        revSelect.addEventListener("change", function() {
+            const v = this.value;
+            if (adjBox) adjBox.style.display = (v === "approve") ? "block" : "none";
+            if (remInput && remLbl) {
+                if (v === "reject") {
+                    remLbl.innerHTML = 'Mandatory Rejection Reason <span class="text-danger">*</span>';
+                    remInput.required = true;
+                } else if (v === "request_changes") {
+                    remLbl.innerHTML = 'Mandatory Change Instructions <span class="text-danger">*</span>';
+                    remInput.required = true;
+                } else {
+                    remLbl.innerHTML = 'Approval Remarks (Optional)';
+                    remInput.required = false;
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

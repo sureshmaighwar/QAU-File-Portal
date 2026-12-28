@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ notif.notification_id }} - Official Notifications{% endblock %}
+{% block breadcrumb %}Official Notifications &bull; {{ notif.notification_id }} &bull; Edit{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Official Notification</h4>
+                <p class="text-muted small mb-0 font-monospace">{{ notif.notification_id }}</p>
+            </div>
+            <a href="{{ url_for('official_notifications.view', notification_id=notif.notification_id) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Viewer
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('official_notifications.edit', notification_id=notif.notification_id) }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    {% if current_user.role == 'super_admin' %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Visibility Scope</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input scope-radio" type="radio" name="scope" id="scopeUni" value="university"
+                                       {% if notif.scope == 'university' %}checked{% endif %}>
+                                <label class="form-check-label" for="scopeUni">University-Wide</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input scope-radio" type="radio" name="scope" id="scopeSelected" value="selected_departments"
+                                       {% if notif.scope == 'selected_departments' %}checked{% endif %}>
+                                <label class="form-check-label" for="scopeSelected">Selected Departments</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 {% if notif.scope != 'selected_departments' %}d-none{% endif %}" id="targetDepartmentsGroup">
+                        <label class="form-label fw-semibold">Target Departments</label>
+                        <div class="border rounded p-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+                            {% set selected_ids = notif.target_department_ids | map('string') | list %}
+                            <div class="row g-2">
+                                {% for d in departments %}
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="target_department_ids" value="{{ d._id }}" id="edit_dept_{{ d._id }}"
+                                               {% if str(d._id) in selected_ids %}checked{% endif %}>
+                                        <label class="form-check-label small" for="edit_dept_{{ d._id }}">{{ d.name }} ({{ d.code }})</label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="subject" class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
+                        <input type="text" id="subject" name="subject" class="form-control" required maxlength="250" value="{{ notif.subject }}">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Current Attached PDF</label>
+                        {% if notif.pdf_file %}
+                        <div class="p-3 bg-light border rounded d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <div>
+                                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>
+                                <strong class="small">{{ notif.pdf_file.original_name }}</strong>
+                                <span class="text-muted small ms-1">({{ (notif.pdf_file.file_size / 1024) | round(1) }} KB)</span>
+                            </div>
+                            <a href="{{ url_for('official_notifications.download', notification_id=notif.notification_id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-download me-1"></i>Download Current
+                            </a>
+                        </div>
+                        {% endif %}
+                        <label for="pdf_file" class="form-label small text-muted">Replace PDF (optional — leave empty to preserve the existing uploaded PDF)</label>
+                        <input type="file" id="pdf_file" name="pdf_file" class="form-control" accept=".pdf,application/pdf">
+                        <div class="form-text">Maximum size: {{ max_mb }} MB. Existing file stays intact if no replacement is chosen.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('official_notifications.view', notification_id=notif.notification_id) }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const radios = document.querySelectorAll(".scope-radio");
+    const box = document.getElementById("targetDepartmentsGroup");
+    function toggleBox() {
+        const checked = document.querySelector('input[name="scope"]:checked');
+        if (box && checked) {
+            box.classList.toggle("d-none", checked.value !== "selected_departments");
+        }
+    }
+    radios.forEach(r => r.addEventListener("change", toggleBox));
+});
+</script>
+{% endblock %}

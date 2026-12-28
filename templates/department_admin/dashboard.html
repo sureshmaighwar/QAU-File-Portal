@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Department Admin Dashboard - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}Department Admin &bull; {{ department.name }} ({{ department.code }}){% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h4 class="fw-bold mb-1">{{ department.name }} — Admin Dashboard</h4>
+        <p class="text-muted small mb-0">Department Administration, File Tracking Workflows, and Member Management</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('applications.create') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> New Application
+        </a>
+        <a href="{{ url_for('department_admin.applications') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-folder2-open me-1"></i> Department Files
+        </a>
+        <a href="{{ url_for('department_admin.add_member') }}" class="btn btn-sm btn-success">
+            <i class="bi bi-person-plus me-1"></i> Add Member
+        </a>
+        <a href="{{ url_for('department_admin.members') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-people me-1"></i> Department Members
+        </a>
+    </div>
+</div>
+
+<!-- Application Tracking Metrics -->
+<h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.06em;">Application & File Workflow Status</h6>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-primary">
+            <div>
+                <div class="stat-title">Department Files</div>
+                <div class="stat-value text-primary">{{ stats.total_apps }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-files"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-warning">
+            <div>
+                <div class="stat-title">Under Processing</div>
+                <div class="stat-value text-warning">{{ stats.pending_processing }}</div>
+            </div>
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-info">
+            <div>
+                <div class="stat-title">Pending HOD Decision</div>
+                <div class="stat-value text-info">{{ stats.pending_hod }}</div>
+            </div>
+            <div class="stat-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex align-items-center justify-content-between border-start border-4 border-success">
+            <div>
+                <div class="stat-title">Completed Files</div>
+                <div class="stat-value text-success">{{ stats.completed_apps }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Department Demographics Metrics -->
+<h6 class="fw-bold text-uppercase text-muted mb-2" style="font-size: 0.75rem; letter-spacing: 0.06em;">Department Roster Metrics</h6>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Academic Staff (Faculty)</div>
+                <div class="stat-value text-primary">{{ stats.academic_staff }}</div>
+            </div>
+            <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-person-video3"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Administrative Staff</div>
+                <div class="stat-value text-dark">{{ stats.admin_staff }}</div>
+            </div>
+            <div class="stat-icon bg-secondary bg-opacity-10 text-dark">
+                <i class="bi bi-briefcase"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Enrolled Students</div>
+                <div class="stat-value text-success">{{ stats.students }}</div>
+            </div>
+            <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-mortarboard"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Applications & Members Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-folder2-open text-primary me-2"></i>Active Department Applications</span>
+                <a href="{{ url_for('department_admin.applications') }}" class="btn btn-sm btn-link text-decoration-none">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr class="small text-muted">
+                            <th>File ID</th>
+                            <th>Subject</th>
+                            <th>Applicant</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for app_item in recent_apps %}
+                        <tr>
+                            <td><span class="fw-bold text-primary font-monospace">{{ app_item.application_id }}</span></td>
+                            <td><div class="text-truncate fw-semibold" style="max-width: 200px;">{{ app_item.subject }}</div></td>
+                            <td><span class="small">{{ app_item.sender_name }}</span></td>
+                            <td>
+                                {% if app_item.status == 'submitted' %}
+                                <span class="badge bg-secondary">Submitted</span>
+                                {% elif app_item.status == 'under_processing' %}
+                                <span class="badge bg-warning text-dark">In Review</span>
+                                {% elif app_item.status == 'pending_hod_approval' %}
+                                <span class="badge bg-info text-dark">Pending HOD</span>
+                                {% elif app_item.status == 'approved' %}
+                                <span class="badge bg-success">Approved</span>
+                                {% elif app_item.status == 'completed' %}
+                                <span class="badge bg-primary">Completed</span>
+                                {% elif app_item.status == 'forwarded' %}
+                                <span class="badge bg-secondary">Forwarded</span>
+                                {% elif app_item.status == 'rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                                {% else %}
+                                <span class="badge bg-warning">{{ app_item.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('applications.view', app_id=app_item.application_id) }}" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No applications currently in this department.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-people text-primary me-2"></i>Recent Members</span>
+                <a href="{{ url_for('department_admin.members') }}" class="btn btn-sm btn-link text-decoration-none">Roster</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for member in recent_members %}
+                <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                    <div>
+                        <div class="fw-semibold small">{{ member.full_name }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">{{ member.designation }} &bull; {{ member.member_category }}</div>
+                    </div>
+                    <span class="badge {% if member.is_active %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill" style="font-size: 0.7rem;">
+                        {% if member.is_active %}Active{% else %}Inactive{% endif %}
+                    </span>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted small">No members found.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include "_dashboard_official_comms.html" %}
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Department Profile - {{ department.name }}{% endblock %}
+
+{% block breadcrumb %}
+{{ department.code }} Department &bull; Department Profile
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold fs-5 text-dark">
+                    <i class="bi bi-building text-primary me-2"></i>{{ department.name }}
+                </span>
+                <span class="badge bg-primary fs-6">{{ department.code }}</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase text-muted fw-bold small">Department Details</h6>
+                        <table class="table table-borderless table-sm">
+                            <tr>
+                                <th class="text-muted fw-normal" style="width: 140px;">Department Name:</th>
+                                <td class="fw-semibold">{{ department.name }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-normal">Department Code:</th>
+                                <td><span class="badge bg-light text-dark border">{{ department.code }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-normal">Operating Status:</th>
+                                <td>
+                                    {% if department.is_active %}
+                                    <span class="badge-active">Active</span>
+                                    {% else %}
+                                    <span class="badge-inactive">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted fw-normal">Description:</th>
+                                <td>{{ department.description or 'No formal description recorded.' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6 border-start-md">
+                        <h6 class="text-uppercase text-muted fw-bold small mb-3">Department Leadership &amp;
+                            Administration</h6>
+
+                        <!-- Head of Department (HOD) -->
+                        <div class="p-3 mb-3 bg-light rounded border">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span
+                                    class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 fw-bold">
+                                    <i class="bi bi-person-badge me-1"></i> Head of Department (HOD)
+                                </span>
+                                {% if hod_user %}
+                                <span class="badge bg-white text-muted border">@{{ hod_user.username }}</span>
+                                {% endif %}
+                            </div>
+                            {% if hod_user %}
+                            <div class="fw-bold fs-6 text-dark">{{ hod_user.full_name }}</div>
+                            <div class="text-primary small mb-2">{{ hod_user.designation }}</div>
+                            <div class="small text-muted">
+                                <div><i class="bi bi-envelope me-1"></i> {{ hod_user.email }}</div>
+                                <div><i class="bi bi-telephone me-1"></i> {{ hod_user.phone }}</div>
+                            </div>
+                            {% else %}
+                            <div class="text-muted small">No HOD currently assigned to this department.</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Department Administrator -->
+                        <div class="p-3 bg-light rounded border">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span
+                                    class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-bold">
+                                    <i class="bi bi-shield-check me-1"></i> Department Administrator
+                                </span>
+                                {% if admin_user %}
+                                <span class="badge bg-white text-muted border">@{{ admin_user.username }}</span>
+                                {% endif %}
+                            </div>
+                            {% if admin_user %}
+                            <div class="fw-bold fs-6 text-dark">{{ admin_user.full_name }}</div>
+                            <div class="text-primary small mb-2">{{ admin_user.designation }}</div>
+                            <div class="small text-muted">
+                                <div><i class="bi bi-envelope me-1"></i> {{ admin_user.email }}</div>
+                                <div><i class="bi bi-telephone me-1"></i> {{ admin_user.phone }}</div>
+                            </div>
+                            {% else %}
+                            <div class="text-muted small">No Department Administrator appointed yet.</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Department Member Overview Counters -->
+                <h6 class="text-uppercase text-muted fw-bold small mb-3">Department Member Breakdown</h6>
+                <div class="row g-3 text-center pt-2">
+                    <div class="col-sm-4">
+                        <div class="p-3 border rounded bg-light">
+                            <div class="text-muted small text-uppercase fw-semibold">Academic Staff</div>
+                            <div class="fs-2 fw-bold text-primary">{{ total_academic }}</div>
+                            <a href="{{ url_for('department_admin.members', category='Academic Staff') }}"
+                                class="small text-decoration-none">View Academic &rarr;</a>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-3 border rounded bg-light">
+                            <div class="text-muted small text-uppercase fw-semibold">Administrative Staff</div>
+                            <div class="fs-2 fw-bold text-dark">{{ total_admin_staff }}</div>
+                            <a href="{{ url_for('department_admin.members', category='Administrative Staff') }}"
+                                class="small text-decoration-none">View Admin Staff &rarr;</a>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="p-3 border rounded bg-light">
+                            <div class="text-muted small text-uppercase fw-semibold">Students</div>
+                            <div class="fs-2 fw-bold text-success">{{ total_students }}</div>
+                            <a href="{{ url_for('department_admin.members', category='Student') }}"
+                                class="small text-decoration-none">View Students &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

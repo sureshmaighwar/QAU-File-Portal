@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit Department{% else %}Add Department{% endif %}{% endblock %}
+
+{% block breadcrumb %}
+Departments &bull; {% if is_edit %}Edit {{ department.name }}{% else %}Create Department{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-building text-primary me-2"></i>
+                    {% if is_edit %}Edit Department{% else %}Add New Department{% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Department Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{% if is_edit %}{{ department.name }}{% elif form_data %}{{ form_data.get('name') }}{% endif %}" 
+                               placeholder="e.g. Computer Science, Electrical Engineering" required autofocus>
+                        <div class="form-text">Full formal name of the academic department.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="code" class="form-label">Department Code <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="code" name="code" 
+                               value="{% if is_edit %}{{ department.code }}{% elif form_data %}{{ form_data.get('code') }}{% endif %}" 
+                               placeholder="e.g. CS, EE, BBA" required>
+                        <div class="form-text">Unique uppercase code across the university.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="hod_user_id" class="form-label">Assign Department Head (HOD)</label>
+                        <select name="hod_user_id" id="hod_user_id" class="form-select">
+                            <option value="">-- No HOD Assigned (Assign Later) --</option>
+                            {% for h in hods %}
+                            <option value="{{ h._id }}" 
+                                {% if is_edit and department.hod_user_id == h._id %}selected
+                                {% elif form_data and form_data.get('hod_user_id') == (h._id | string) %}selected{% endif %}>
+                                {{ h.full_name }} (@{{ h.username }}) - {{ h.email }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            You can assign an existing active HOD or create a new one from the HODs menu.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description (Optional)</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" 
+                                  placeholder="Brief overview or mission of the department...">{% if is_edit %}{{ department.description }}{% elif form_data %}{{ form_data.get('description') }}{% endif %}</textarea>
+                    </div>
+
+                    <div class="mb-4 form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                               {% if is_edit %}{% if department.is_active %}checked{% endif %}{% else %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="is_active">Department Status (Active)</label>
+                        <div class="form-text">Inactive departments cannot accept new members or file operations.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('super_admin.departments') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            {% if is_edit %}Save Changes{% else %}Create Department{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

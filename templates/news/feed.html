@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}{% if view_mode == 'archive' %}News Archive{% else %}Official News &amp; Announcements{% endif %} - University Portal{% endblock %}
+
+{% block breadcrumb %}Official News &bull; {% if view_mode == 'archive' %}Archive &amp; Expired{% else %}Announcements Feed{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h4 class="fw-bold mb-1">
+            <i class="bi bi-megaphone-fill text-primary me-2"></i>
+            {% if view_mode == 'archive' %}Archived &amp; Expired Announcements{% else %}Official News &amp; Announcements{% endif %}
+        </h4>
+        <p class="text-muted small mb-0">
+            {% if view_mode == 'archive' %}
+            Past archived and expired official announcements within your authorized scope
+            {% else %}
+            Official University and Departmental notices published for your role and department
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if view_mode == 'archive' %}
+        <a href="{{ url_for('news.feed') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-broadcast me-1"></i> Active News
+        </a>
+        {% else %}
+        <a href="{{ url_for('news.archive') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-archive me-1"></i> News Archive
+        </a>
+        {% endif %}
+
+        {% if current_user.role != 'student' %}
+        <a href="{{ url_for('news.my_submissions') }}" class="btn btn-sm btn-outline-info text-dark">
+            <i class="bi bi-file-earmark-text me-1"></i> My Submissions
+        </a>
+        {% endif %}
+
+        {% if current_user.role in ['hod', 'super_admin'] %}
+        <a href="{{ url_for('news.approvals') }}" class="btn btn-sm btn-outline-danger position-relative">
+            <i class="bi bi-check2-square me-1"></i> Pending Approvals
+            {% if pending_count and pending_count > 0 %}
+            <span class="badge bg-danger ms-1">{{ pending_count }}</span>
+            {% endif %}
+        </a>
+        {% endif %}
+
+        {% if current_user.role in ['super_admin', 'hod', 'department_admin'] %}
+        <a href="{{ url_for('news.manage') }}" class="btn btn-sm btn-outline-dark">
+            <i class="bi bi-sliders me-1"></i> Manage News
+        </a>
+        {% endif %}
+
+        {% if current_user.role != 'student' %}
+        <a href="{{ url_for('news.create') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> {% if current_user.role in ['super_admin', 'hod', 'department_admin'] %}Publish / Create News{% else %}Submit News{% endif %}
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('news.archive' if view_mode == 'archive' else 'news.feed') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search title, summary, ID..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select name="news_type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option value="university" {% if news_type_filter == 'university' %}selected{% endif %}>University-Wide</option>
+                    <option value="department" {% if news_type_filter == 'department' %}selected{% endif %}>Department News</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="department" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                    <option value="{{ d._id }}" {% if dept_filter == (d._id | string) %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if view_mode != 'archive' %}
+            <div class="col-md-2">
+                <select name="audience" class="form-select form-select-sm">
+                    <option value="">All Audiences</option>
+                    {% for aud in audiences %}
+                    <option value="{{ aud }}" {% if audience_filter == aud %}selected{% endif %}>{{ aud }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100" title="Apply Filters"><i class="bi bi-funnel"></i></button>
+                <a href="{{ url_for('news.archive' if view_mode == 'archive' else 'news.feed') }}" class="btn btn-sm btn-outline-secondary" title="Reset"><i class="bi bi-arrow-clockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- News Cards Grid / Feed -->
+<div class="card shadow-sm border-0">
+    <div class="card-body p-3">
+        {% if news_items and news_items | length > 0 %}
+        <div class="row g-3">
+            {% for n in news_items %}
+            <div class="col-12">
+                <div class="card border {% if n.is_pinned %}border-primary border-2 shadow-sm{% else %}border-light-subtle shadow-xs{% endif %} rounded-3 overflow-hidden">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                {% if n.is_pinned %}
+                                <span class="badge bg-primary"><i class="bi bi-pin-angle-fill me-1"></i>Pinned</span>
+                                {% endif %}
+                                {% if n.priority == 'Urgent' %}
+                                <span class="badge bg-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>Urgent</span>
+                                {% elif n.priority == 'Important' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Important</span>
+                                {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary border">Normal</span>
+                                {% endif %}
+
+                                {% if n.news_type == 'university' %}
+                                <span class="badge bg-dark text-white"><i class="bi bi-globe me-1"></i>University News</span>
+                                {% else %}
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-building me-1"></i>Department News</span>
+                                {% endif %}
+
+                                <span class="badge bg-light text-dark border">{{ n.category }}</span>
+                                <span class="small font-monospace text-muted">{{ n.news_id }}</span>
+                            </div>
+                            <span class="small text-muted">
+                                <i class="bi bi-calendar3 me-1"></i>{{ n.publish_date.strftime('%d-%b-%Y %I:%M %p') if n.publish_date else '' }}
+                            </span>
+                        </div>
+
+                        <div class="row g-3 align-items-center">
+                            {% if n.featured_image %}
+                            <div class="col-md-3 col-lg-2">
+                                <img src="{{ url_for('news.download_attachment', news_id=n.news_id, filename=n.featured_image.filename, inline='1') }}"
+                                     alt="{{ n.title }}" class="img-fluid rounded border" style="max-height: 120px; width: 100%; object-fit: cover;">
+                            </div>
+                            {% endif %}
+                            <div class="{% if n.featured_image %}col-md-9 col-lg-10{% else %}col-12{% endif %}">
+                                <h5 class="fw-bold mb-1">
+                                    <a href="{{ url_for('news.view', news_id=n.news_id) }}" class="text-decoration-none text-dark">
+                                        {{ n.title }}
+                                    </a>
+                                </h5>
+                                <p class="text-secondary small mb-2">
+                                    {{ n.summary or (n.description | striptags | truncate(180)) }}
+                                </p>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                                    <div class="small text-muted d-flex flex-wrap gap-3">
+                                        <span><i class="bi bi-person-badge me-1"></i><strong>{{ n.publisher_name }}</strong> ({{ n.publisher_designation or n.publisher_role | title }})</span>
+                                        <span><i class="bi bi-geo-alt me-1"></i>{{ n.department_name }}</span>
+                                        <span><i class="bi bi-people me-1"></i>Audience: {{ (n.target_audiences or ['All']) | join(', ') }}</span>
+                                        {% if n.attachments and n.attachments | length > 0 %}
+                                        <span class="text-primary"><i class="bi bi-paperclip me-1"></i>{{ n.attachments | length }} file(s)</span>
+                                        {% endif %}
+                                        {% if n.expiry_date %}
+                                        <span class="text-warning-emphasis"><i class="bi bi-hourglass-split me-1"></i>Expires: {{ n.expiry_date.strftime('%d-%b-%Y') }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <a href="{{ url_for('news.view', news_id=n.news_id) }}" class="btn btn-sm btn-outline-primary">
+                                        Read More <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-newspaper fs-1 d-block mb-2 text-secondary"></i>
+            <h6 class="fw-bold text-dark">No Announcements Found</h6>
+            <p class="small mb-0">No Official News announcements match your filters or authorized audience scope.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Advance Academic Session - {{ student.full_name }}{% endblock %}
+
+{% block breadcrumb %}
+Students &bull; Advance Session: {{ student.full_name }}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-arrow-up-circle text-primary me-2"></i>
+                    Advance Academic Semester / Session
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <!-- Student Info Preview Card -->
+                <div class="alert alert-light border d-flex align-items-center mb-4">
+                    <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center fw-bold fs-4 me-3" style="width: 52px; height: 52px;">
+                        {{ student.full_name[:1] | upper }}
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-1">{{ student.full_name }}</h6>
+                        <div class="text-muted small">
+                            <span class="me-2"><i class="bi bi-card-text me-1"></i>Reg #: <strong>{{ student.registration_number }}</strong></span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary">{{ student.program }}</span>
+                        </div>
+                        <div class="small mt-1 text-secondary">
+                            Current Session: <span class="badge bg-info bg-opacity-10 text-dark border">{{ student.academic_semester or 'N/A' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info py-2 px-3 small mb-4">
+                    <i class="bi bi-info-circle-fill me-1 text-primary"></i>
+                    <strong>In-Place Update:</strong> Advancing the student updates their academic session string without altering registration numbers or creating duplicate student records.
+                </div>
+
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-4">
+                        <label for="academic_semester" class="form-label fw-semibold">
+                            Select New Academic Semester / Session <span class="text-danger">*</span>
+                        </label>
+                        <select name="academic_semester" id="academic_semester" class="form-select form-select-lg" required>
+                            <option value="">-- Select New Academic Session --</option>
+                            {% for sess in academic_sessions %}
+                            <option value="{{ sess }}" {% if student.academic_semester == sess %}selected{% endif %}>
+                                {{ sess }} {% if student.academic_semester == sess %}(Current){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text mt-1">
+                            Choose the next academic term (e.g. Spring 2027, Fall 2027).
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('department_admin.students') }}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i> Update Academic Session
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

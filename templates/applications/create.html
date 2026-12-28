@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Create Application - File Tracking System{% endblock %}
+
+{% block breadcrumb %}Applications &bull; Create New Application{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-file-earmark-plus text-primary me-2"></i>Initiate Application / File</h4>
+                <p class="text-muted small mb-0">Submit an official application or request into the University File Tracking System</p>
+            </div>
+            <a href="{{ url_for('applications.my_requests') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> My Requests
+            </a>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('applications.create') }}" enctype="multipart/form-data" id="createAppForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Applicant Summary Banner -->
+                    <div class="p-3 bg-light rounded-3 mb-4 border d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="small text-muted">Initiating Applicant</div>
+                            <div class="fw-bold text-dark">{{ current_user.full_name }} <span class="badge bg-secondary ms-1">{{ current_user.role | title }}</span></div>
+                            <div class="small text-muted">{{ current_user.email }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted">Origin Department</div>
+                            <div class="fw-bold text-primary">{{ current_user.get_department().name if current_user.get_department() else 'University Administration' }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Destination Department -->
+                    <div class="mb-3">
+                        <label for="destination_department_id" class="form-label small fw-semibold">
+                            Target / Destination Department <span class="text-danger">*</span>
+                        </label>
+                        <select name="destination_department_id" id="destination_department_id" class="form-select" required>
+                            <option value="">-- Select Destination Department --</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept._id }}" {% if current_user.department_id and (current_user.department_id | string) == (dept._id | string) %}selected{% endif %}>
+                                {{ dept.name }} ({{ dept.code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text small">Select the department where this request should be submitted or routed.</div>
+                    </div>
+
+                    <!-- Subject -->
+                    <div class="mb-3">
+                        <label for="subject" class="form-label small fw-semibold">
+                            Subject / Title <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="subject" id="subject" class="form-control" placeholder="e.g. Request for Lab Equipment Calibration / Inter-departmental Course Approval" value="{{ subject or '' }}" required maxlength="200">
+                    </div>
+
+                    <!-- Body / Description -->
+                    <div class="mb-3">
+                        <label for="body" class="form-label small fw-semibold">
+                            Application Details / Body <span class="text-danger">*</span>
+                        </label>
+                        <textarea name="body" id="body" rows="6" class="form-control" placeholder="Provide full details, background, justification, and specific requests..." required>{{ body or '' }}</textarea>
+                    </div>
+
+                    <!-- Initial Remarks -->
+                    <div class="mb-3">
+                        <label for="remarks" class="form-label small fw-semibold">
+                            Initial Remarks / Routing Note (Optional)
+                        </label>
+                        <input type="text" name="remarks" id="remarks" class="form-control" placeholder="e.g. Urgent processing requested for upcoming academic semester" value="{{ remarks or '' }}">
+                    </div>
+
+                    <!-- Supporting Documents (Requirement 14: Optional Document Upload) -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-paperclip me-1 text-primary"></i>Attach Supporting Documents (Optional)</span>
+                            <span class="text-muted" style="font-size: 0.75rem;">Max 10 MB per file</span>
+                        </label>
+                        <input type="file" name="attachments" id="attachmentsInput" class="form-control" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt">
+                        <div class="form-text small text-muted">
+                            Supported formats: PDF, DOC, DOCX, JPG, JPEG, PNG, TXT, XLSX. Attachment is optional (submitting with zero files is allowed).
+                        </div>
+
+                        <!-- Selected Files Preview Container -->
+                        <div id="filePreviewContainer" class="mt-3 d-none">
+                            <span class="small fw-semibold text-secondary mb-2 d-block">Selected Documents to Upload:</span>
+                            <div class="list-group" id="fileListPreview"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{{ url_for('applications.my_requests') }}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                            <i class="bi bi-send-check me-1"></i> Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const fileInput = document.getElementById("attachmentsInput");
+    const previewContainer = document.getElementById("filePreviewContainer");
+    const fileListPreview = document.getElementById("fileListPreview");
+    let dt = new DataTransfer();
+
+    const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+
+    function renderFileList() {
+        fileListPreview.innerHTML = "";
+        if (dt.files.length === 0) {
+            previewContainer.classList.add("d-none");
+            return;
+        }
+
+        previewContainer.classList.remove("d-none");
+        Array.from(dt.files).forEach((file, index) => {
+            const item = document.createElement("div");
+            item.className = "list-group-item d-flex justify-content-between align-items-center p-2 bg-light border";
+
+            const info = document.createElement("div");
+            info.className = "d-flex align-items-center gap-2 overflow-hidden";
+
+            let iconClass = "bi-file-earmark";
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'pdf') iconClass = "bi-file-earmark-pdf text-danger";
+            else if (['doc', 'docx'].includes(ext)) iconClass = "bi-file-earmark-word text-primary";
+            else if (['xls', 'xlsx'].includes(ext)) iconClass = "bi-file-earmark-excel text-success";
+            else if (['jpg', 'jpeg', 'png'].includes(ext)) iconClass = "bi-file-earmark-image text-info";
+
+            const sizeKb = (file.size / 1024).toFixed(1);
+            info.innerHTML = `
+                <i class="bi ${iconClass} fs-5"></i>
+                <div class="text-truncate" style="max-width: 320px;">
+                    <div class="small fw-semibold text-dark text-truncate">${file.name}</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">${sizeKb} KB</div>
+                </div>
+            `;
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn btn-sm btn-outline-danger py-0 px-2";
+            removeBtn.title = "Remove file";
+            removeBtn.innerHTML = '<i class="bi bi-trash"></i> <span class="d-none d-sm-inline">Remove</span>';
+            removeBtn.addEventListener("click", function() {
+                removeFile(index);
+            });
+
+            item.appendChild(info);
+            item.appendChild(removeBtn);
+            fileListPreview.appendChild(item);
+        });
+    }
+
+    function removeFile(index) {
+        const newDt = new DataTransfer();
+        Array.from(dt.files).forEach((f, i) => {
+            if (i !== index) {
+                newDt.items.add(f);
+            }
+        });
+        dt = newDt;
+        fileInput.files = dt.files;
+        renderFileList();
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener("change", function() {
+            Array.from(this.files).forEach(file => {
+                if (file.size > MAX_SIZE) {
+                    alert(`File "${file.name}" exceeds the maximum allowed size of 10 MB.`);
+                } else {
+                    dt.items.add(file);
+                }
+            });
+            fileInput.files = dt.files;
+            renderFileList();
+        });
+    }
+});
+</script>
+{% endblock %}
