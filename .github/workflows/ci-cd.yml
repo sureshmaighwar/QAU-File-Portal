@@ -1,0 +1,84 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build, Security & Test Verification
+    runs-on: ubuntu-latest
+
+    env:
+      SECRET_KEY: ci-ephemeral-test-key-never-used-in-production-0123456789abcdef
+      MONGO_URI: mongodb://127.0.0.1:27017/
+      DATABASE_NAME: file_tracking_system_ci_test
+      FLASK_DEBUG: "False"
+      SESSION_COOKIE_SECURE: "True"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no secret env files are committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "::error::Committed .env file detected! Remove it from git history immediately."
+            exit 1
+          fi
+          echo "OK: No secret .env files tracked."
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile check (syntax verification)
+        run: |
+          python -m compileall -q app.py auth.py config.py create_super_admin.py database.py routes services tests
+
+      - name: Run security, URL encryption, template & GridFS test suite
+        run: |
+          python -m unittest tests/test_security_and_urls.py -v
+
+  deploy-vercel:
+    name: Vercel Production Deployment
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via Vercel CLI (when secrets configured)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "INFO: VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID not set."
+            echo "Skipping CLI deploy — Vercel's native GitHub integration will auto-deploy main."
+            exit 0
+          fi
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
