@@ -161,6 +161,7 @@ class TestURLCrypto(unittest.TestCase):
         try:
             with patch("app.validate_active_session", return_value=(True, None, 1800)), \
                  patch.object(User, "get_department", return_value=fake_dept), \
+                 patch("services.official_notification_service.can_user_create_official_notification", return_value=(False, "")), \
                  patch("routes.department_admin.get_department_context", return_value=fake_dept), \
                  patch("routes.department_admin.get_db") as mock_db, \
                  patch("routes.department_admin.get_academic_sessions", return_value=["Fall 2026"]):
@@ -226,7 +227,8 @@ class TestSecurityProtections(unittest.TestCase):
 
     def test_security_headers_and_static_upload_block(self):
         client = self.flask_app.test_client()
-        resp = client.get("/login")
+        with patch("routes.auth_routes.is_initial_setup_allowed", return_value=False):
+            resp = client.get("/login")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(resp.headers.get("X-Frame-Options"), "SAMEORIGIN")
@@ -330,7 +332,8 @@ class TestSecurityProtections(unittest.TestCase):
 
     def test_members_template_escapes_extra_info_xss(self):
         sa = _make_user(role="department_admin", dept_id="507f1f77bcf86cd799439099")
-        with self.flask_app.test_request_context():
+        with self.flask_app.test_request_context(), \
+             patch("services.official_notification_service.can_user_create_official_notification", return_value=(False, "")):
             login_user(sa)
             from flask import render_template
             html = render_template("department_admin/members.html",
